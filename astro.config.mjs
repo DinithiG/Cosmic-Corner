@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 // https://astro.build/config
 export default defineConfig({
-  site: "https://cosmic-corner.vercel.app",
+  site: "https://cosmic-corner-three.vercel.app",
   vite: {
     plugins: [tailwindcss()],
     resolve: {

@@ -10,8 +10,8 @@ const groups = [
 ];
 ---
 
-<Layout title="The full deck" description="All 78 cards of the Cosmic Corner line-art tarot deck, with what each one means upright and reversed.">
-  <PageHeader eyebrow="78 hand-drawn cards" title={`The <span class="gold-text italic">deck</span>`} intro="Every card drawn in gold line art. Tap a card to read what it means.">
+<Layout title="The full deck" description="All 78 cards of the Cosmic Corner illustrated tarot deck, with what each one means upright and reversed.">
+  <PageHeader eyebrow="78 hand-drawn cards" title={`The <span class="gold-text italic">deck</span>`} intro="Every card illustrated by hand in ink and pastel. Tap a card to read what it means.">
     <nav class="mt-7 flex flex-wrap justify-center gap-2" aria-label="Jump to a suit">
       {groups.map((g) => <a href={`#${g.key}`} class="chip shadow-[2px_2px_0_#f3d28b]">{g.title}</a>)}
     </nav>

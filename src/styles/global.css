@@ -13,12 +13,13 @@
   --color-indigo: #241b4a;
   --color-plum: #3a2c75;
   --color-ink: #111111;
-  --color-paper: #fffaf0;
-  --color-cream: #fdf3dc;
+  --color-paper: #ffffff;
+  --color-cream: #1a1530;
+  --color-blushbg: #fdf1f7;
   --color-gold: #f3d28b;
   --color-goldd: #b8862b;
   --color-mute: #5a5570;
-  --color-star: #c9c2ee;
+  --color-star: #4a4560;
 
   /* Pastel accents */
   --color-butter: #ffe27a;
@@ -49,16 +50,16 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 6rem;
-  background: var(--color-night);
+  background: var(--color-blushbg);
 }
 
 body {
-  background: var(--color-night);
-  color: var(--color-cream);
+  background: var(--color-blushbg);
+  color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   isolation: isolate;
-  color-scheme: dark;
+  color-scheme: light;
 }
 body::before {
   content: "";
@@ -67,13 +68,13 @@ body::before {
   z-index: -2;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 55% 40% at 12% 0%, rgba(167, 139, 250, 0.28), transparent 70%),
-    radial-gradient(ellipse 45% 35% at 95% 12%, rgba(255, 111, 177, 0.16), transparent 70%),
-    radial-gradient(ellipse 50% 40% at 70% 100%, rgba(243, 210, 139, 0.12), transparent 70%);
+    radial-gradient(rgba(17, 17, 17, 0.07) 1px, transparent 1.2px) 0 0 / 22px 22px,
+    radial-gradient(ellipse 50% 40% at 10% 0%, rgba(226, 216, 255, 0.7), transparent 70%),
+    radial-gradient(ellipse 45% 35% at 95% 10%, rgba(255, 226, 122, 0.35), transparent 70%);
 }
 
 ::selection {
-  background: var(--color-gold);
+  background: var(--color-butter);
   color: #111;
 }
 
@@ -127,7 +128,7 @@ h3 {
   /* Dark tile on paper, like a tarot card */
   .tile-night {
     background: radial-gradient(circle at 50% 30%, #4b3a8f, var(--color-indigo) 75%);
-    color: var(--color-cream);
+    color: #fdf3dc;
   }
 
   .eyebrow {
@@ -202,10 +203,10 @@ h3 {
   }
   /* Buttons on the dark sky get a gold shadow */
   .btn-sky {
-    box-shadow: 4px 4px 0 var(--color-gold);
+    box-shadow: 4px 4px 0 var(--color-ink);
   }
   .btn-sky:hover {
-    box-shadow: 5px 5px 0 var(--color-gold);
+    box-shadow: 5px 5px 0 var(--color-ink);
   }
 
   .field {
@@ -254,7 +255,7 @@ h3 {
     padding: 0 0.08em;
   }
   .gold-text {
-    background: linear-gradient(100deg, #f3d28b, #ffd3e8 50%, #f3d28b);
+    background: linear-gradient(100deg, #7c4ddb, #e8418f 55%, #f08a24);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;

@@ -15,7 +15,7 @@ const g = (s: string) => s + "\uFE0E";
 
 <Layout title={`${sign.name} horoscope today`} description={`Today's ${sign.name} horoscope (${sign.range}), plus yesterday and tomorrow, and everything about ${sign.name}: strengths, love, work and best matches.`}>
   <section class="mx-auto grid max-w-[1180px] items-center gap-8 px-5 pt-14 pb-10 md:grid-cols-[auto_1fr] md:pt-20">
-    <div class="relative mx-auto grid h-44 w-44 place-items-center rounded-full border-[3px] border-ink bg-indigo text-8xl text-gold shadow-[7px_7px_0_#f3d28b]">
+    <div class="relative mx-auto grid h-44 w-44 place-items-center rounded-full border-[3px] border-ink bg-indigo text-8xl text-gold shadow-[7px_7px_0_#ff6fb1]">
       {g(sign.glyph)}
       <svg viewBox="0 0 200 200" class="absolute inset-0 h-full w-full animate-spin-slow" aria-hidden="true">
         <circle cx="100" cy="100" r="88" fill="none" stroke="#f3d28b" stroke-width="1.2" stroke-dasharray="1 7" />

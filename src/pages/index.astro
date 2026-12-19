@@ -1,0 +1,289 @@
+---
+import Layout from "@layouts/Layout.astro";
+import ProfileForm from "@components/ProfileForm.astro";
+import { SIGNS } from "../data/signs";
+
+const tools = [
+  { href: "/tarot", title: "Daily tarot", text: "Shuffle 78 hand-drawn cards and pull your card of the day, or a three-card spread.", tint: "bg-lilac", icon: "🂠" },
+  { href: "/horoscopes", title: "Horoscopes", text: "Today, yesterday and tomorrow for all twelve signs, with love, work and energy ratings.", tint: "bg-blush", icon: "☉" },
+  { href: "/compatibility", title: "Love match", text: "How do your signs get on? Scores for love, friendship and work, and why.", tint: "bg-peach", icon: "♡" },
+  { href: "/moon", title: "Moon calendar", text: "Every phase this month, the moon's sign today and a small ritual to match.", tint: "bg-sky", icon: "☾" },
+  { href: "/numbers", title: "Numbers", text: "Your life path, name number, personal year and full destiny matrix.", tint: "bg-mint", icon: "∞" },
+  { href: "/cookie", title: "Fortune cookie", text: "Pick a flavour, crack a cookie, get a fortune and a tiny quest for today.", tint: "bg-butter", icon: "✧" },
+];
+---
+
+<Layout>
+  <!-- Hero -->
+  <section class="relative mx-auto grid max-w-[1180px] items-center gap-10 px-5 pt-12 pb-10 md:grid-cols-[1.15fr_1fr] md:pt-20">
+    <div>
+      <p class="eyebrow mb-5" id="hero-eyebrow">✦ your personal sky</p>
+      <h1 id="hero-title" class="font-display text-5xl leading-[1.02] text-cream sm:text-6xl lg:text-7xl">
+        Your own little corner of the <span class="gold-text italic">cosmos</span>
+      </h1>
+      <p id="hero-sub" class="mt-5 max-w-lg text-lg text-star">
+        Tell me your birthday and I will draw up your sun and moon signs, your numbers, today's horoscope and a tarot card
+        just for you.
+      </p>
+      <div class="mt-7 flex flex-wrap gap-3">
+        <a href="#profile" id="hero-cta" class="btn btn-gold btn-sky">Reveal my chart ✦</a>
+        <a href="/tarot" class="btn btn-sky">Pull a tarot card</a>
+      </div>
+    </div>
+
+    <!-- Zodiac wheel -->
+    <div class="relative mx-auto aspect-square w-full max-w-[420px]" aria-hidden="true">
+      <svg viewBox="0 0 400 400" class="absolute inset-0 h-full w-full animate-spin-slow">
+        <g fill="none" stroke="#f3d28b" stroke-width="1.4">
+          <circle cx="200" cy="200" r="188" />
+          <circle cx="200" cy="200" r="150" />
+          <circle cx="200" cy="200" r="182" stroke-dasharray="1 6" />
+          {
+            SIGNS.map((_, i) => {
+              const a = (i * 30 * Math.PI) / 180;
+              return <line x1={200 + Math.cos(a) * 150} y1={200 + Math.sin(a) * 150} x2={200 + Math.cos(a) * 188} y2={200 + Math.sin(a) * 188} />;
+            })
+          }
+        </g>
+        {
+          SIGNS.map((s, i) => {
+            const a = ((i * 30 + 15) * Math.PI) / 180;
+            const x = 200 + Math.cos(a) * 169;
+            const y = 200 + Math.sin(a) * 169;
+            return (
+              <text x={x} y={y} text-anchor="middle" dominant-baseline="central" font-size="20" fill="#f3d28b" transform={`rotate(${i * 30 + 105} ${x} ${y})`}>
+                {s.glyph + "\uFE0E"}
+              </text>
+            );
+          })
+        }
+      </svg>
+      <svg viewBox="0 0 400 400" class="absolute inset-0 h-full w-full">
+        <g fill="none" stroke="#f3d28b" stroke-width="1.6" stroke-linecap="round">
+          <circle cx="200" cy="200" r="58" />
+          {
+            Array.from({ length: 24 }, (_, i) => {
+              const a = (i / 24) * Math.PI * 2;
+              const l = i % 2 ? 84 : 100;
+              return <line x1={200 + Math.cos(a) * 66} y1={200 + Math.sin(a) * 66} x2={200 + Math.cos(a) * l} y2={200 + Math.sin(a) * l} />;
+            })
+          }
+          <path d="M214 160 A44 44 0 1 0 214 240 A36 36 0 1 1 214 160Z" fill="#f3d28b" fill-opacity="0.15" />
+          <circle cx="200" cy="200" r="120" stroke-dasharray="2 8" />
+        </g>
+        <g fill="#ffd3e8">
+          <path d="M300 92l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" />
+          <path d="M92 300l2.4 7 7 2.4-7 2.4-2.4 7-2.4-7-7-2.4 7-2.4z" />
+          <path d="M96 96l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" />
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <div class="mx-auto max-w-[1180px] space-y-10 px-5">
+    <!-- Profile / chart -->
+    <section id="profile" class="reveal panel scroll-mt-28">
+      <div id="chart-empty">
+        <p class="eyebrow mb-3 !bg-blush">Step one</p>
+        <h2 class="text-3xl md:text-4xl">Tell the stars who you are</h2>
+        <p class="mt-2 mb-6 max-w-2xl text-mute">
+          Your name and birthday unlock your signs and numbers on every page. Add your birth time if you know it, to pin
+          down your moon sign.
+        </p>
+        <ProfileForm id="home-form" />
+      </div>
+      <div id="chart-full" hidden>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p class="eyebrow mb-3 !bg-blush">Your chart</p>
+            <h2 id="chart-title" class="text-3xl md:text-4xl"></h2>
+          </div>
+          <button type="button" id="edit-profile" class="btn">Edit my details</button>
+        </div>
+        <div id="chart-tiles" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"></div>
+        <div id="edit-box" class="mt-6 rounded-2xl border-2 border-dashed border-ink/40 p-5" hidden>
+          <ProfileForm id="edit-form" compact />
+        </div>
+      </div>
+    </section>
+
+    <!-- Today -->
+    <section class="grid gap-8 lg:grid-cols-[1.35fr_1fr]">
+      <div class="reveal panel" id="today-horoscope">
+        <p class="eyebrow mb-3">Today's horoscope</p>
+        <h2 class="text-3xl">Your stars today</h2>
+        <p class="mt-2 text-mute">Add your birthday above and your sign's reading for today will appear here. Or pick any sign:</p>
+        <div class="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-4">
+          {SIGNS.map((s) => (
+            <a href={`/horoscopes/${s.slug}`} class={`tile tile-hover ${s.tint} !p-3 text-center`}>
+              <span class="block text-2xl">{s.glyph + "\uFE0E"}</span>
+              <span class="text-sm font-bold">{s.name}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+      <div class="grid gap-8">
+        <div class="reveal panel" id="today-moon" style="--d:80ms"></div>
+        <div class="reveal panel" id="today-tarot" style="--d:160ms"></div>
+      </div>
+    </section>
+
+    <!-- Tools -->
+    <section class="pt-6">
+      <h2 class="mb-6 text-center text-4xl text-cream">Explore the <span class="gold-text italic">corner</span></h2>
+      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {
+          tools.map((t, i) => (
+            <a href={t.href} class={`reveal tile tile-hover ${t.tint} block p-6`} style={`--d:${i * 60}ms`}>
+              <span class="grid h-12 w-12 place-items-center rounded-full border-[2.5px] border-ink bg-indigo text-2xl text-gold">{t.icon + "\uFE0E"}</span>
+              <h3 class="mt-4 text-2xl">{t.title}</h3>
+              <p class="mt-1 text-sm text-ink/75">{t.text}</p>
+              <span class="mt-4 inline-block text-sm font-extrabold">Open →</span>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import {
+    getProfile, firstName, birthParts, profileSign, natalMoon, lifePath, personalYear,
+    horoscope, starRow, moonPhase, moonLongitude, signAtLongitude, moonSVG, greeting, niceDate, store, dayKey, esc, vs,
+  } from "../lib/cosmic";
+  import { NUMBERS, PERSONAL_YEAR } from "../data/extras";
+  import { DECK } from "../data/tarot";
+  import { cardSVG } from "../lib/tarot-art";
+
+  const $ = (id: string) => document.getElementById(id)!;
+
+  const tile = (kicker: string, big: string, small: string, body: string, href: string, tint: string) => `
+    <a href="${href}" class="tile tile-hover ${tint} block">
+      <p class="kicker">${kicker}</p>
+      <p class="mt-1 font-display text-3xl font-bold">${big}</p>
+      <p class="text-sm font-semibold text-ink/70">${small}</p>
+      <p class="mt-2 text-sm leading-relaxed">${body}</p>
+    </a>`;
+
+  const render = () => {
+    const p = getProfile();
+    $("chart-empty").hidden = !!p;
+    $("chart-full").hidden = !p;
+    $("edit-box").hidden = true;
+
+    if (!p) {
+      $("hero-eyebrow").textContent = "✦ your personal sky";
+      $("hero-cta").textContent = "Reveal my chart ✦";
+      $("hero-cta").setAttribute("href", "#profile");
+      renderMoon(null);
+      renderTarot();
+      return;
+    }
+
+    const name = esc(firstName(p) || "friend");
+    const [y, m, d] = birthParts(p);
+    const sun = profileSign(p);
+    const moon = natalMoon(p);
+    const lp = lifePath(y, m, d);
+    const py = personalYear(m, d);
+
+    $("hero-eyebrow").textContent = `✦ ${niceDate()}`;
+    $("hero-title").innerHTML = `${greeting()}, <span class="gold-text italic">${name}</span>`;
+    $("hero-sub").textContent = `${sun.name} sun, ${moon.sign.name} moon, life path ${lp}. Here is what the sky has in store for you today.`;
+    $("hero-cta").textContent = "See my chart ✦";
+
+    $("chart-title").textContent = `${name}'s cosmic snapshot`;
+    $("chart-tiles").innerHTML = [
+      tile("Sun sign", `${vs(sun.glyph)} ${sun.name}`, `${sun.range} · ${sun.element}`, sun.keywords.slice(0, 3).join(", ") + ".", `/horoscopes/${sun.slug}`, sun.tint),
+      tile(
+        "Moon sign",
+        `${vs(moon.sign.glyph)} ${moon.sign.name}`,
+        moon.alt ? `or ${moon.alt.name}, add your birth time` : p.time ? "from your birth time" : "at midday",
+        moon.sign.moon,
+        "/moon",
+        moon.sign.tint,
+      ),
+      tile("Life path", String(lp), NUMBERS[lp].title, NUMBERS[lp].text, "/numbers", "bg-mint"),
+      tile(`Personal year ${new Date().getFullYear()}`, String(py), "your year's theme", PERSONAL_YEAR[py], "/numbers", "bg-butter"),
+    ].join("");
+
+    // Today's horoscope
+    const h = horoscope(sun);
+    $("today-horoscope").innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="eyebrow">Today's horoscope</p>
+        <span class="chip">${vs(sun.glyph)} ${sun.name}</span>
+      </div>
+      <h2 class="mt-3 text-3xl">${name}, here are your stars</h2>
+      <p class="mt-3 text-lg leading-relaxed">${h.opener}</p>
+      <div class="mt-5 grid gap-3 sm:grid-cols-2">
+        <div class="tile bg-blush"><p class="kicker">Love</p><p class="mt-1 text-sm leading-relaxed">${h.love}</p></div>
+        <div class="tile bg-sky"><p class="kicker">Work &amp; study</p><p class="mt-1 text-sm leading-relaxed">${h.work}</p></div>
+      </div>
+      <div class="tile mt-3 bg-butter"><p class="kicker">Advice</p><p class="mt-1 text-sm leading-relaxed">${h.advice}</p></div>
+      <dl class="mt-5 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+        <div><dt class="font-bold">Love</dt><dd class="stars" aria-label="${h.stars.love} of 5">${starRow(h.stars.love)}</dd></div>
+        <div><dt class="font-bold">Work</dt><dd class="stars" aria-label="${h.stars.work} of 5">${starRow(h.stars.work)}</dd></div>
+        <div><dt class="font-bold">Energy</dt><dd class="stars" aria-label="${h.stars.energy} of 5">${starRow(h.stars.energy)}</dd></div>
+        <div><dt class="font-bold">Mood</dt><dd>${h.mood}</dd></div>
+        <div><dt class="font-bold">Lucky colour</dt><dd>${h.colour}</dd></div>
+        <div><dt class="font-bold">Lucky number</dt><dd>${h.number}</dd></div>
+      </dl>
+      <a href="/horoscopes/${sun.slug}" class="btn mt-6">Tomorrow's ${sun.name} reading →</a>`;
+
+    renderMoon(moon.sign.name);
+    renderTarot();
+  };
+
+  const renderMoon = (natal: string | null) => {
+    const now = new Date();
+    const mp = moonPhase(now);
+    const sign = signAtLongitude(moonLongitude(now));
+    const short = (d: Date) => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    $("today-moon").innerHTML = `
+      <p class="eyebrow mb-3 !bg-sky">The sky today</p>
+      <div class="flex items-center gap-5">
+        <div class="shrink-0">${moonSVG(mp.age, 96, mp.phase.name)}</div>
+        <div>
+          <p class="font-display text-2xl font-bold">${mp.phase.name}</p>
+          <p class="text-sm font-semibold text-mute">${Math.round(mp.illumination * 100)}% lit · Moon in ${vs(sign.glyph)} ${sign.name}</p>
+          <p class="mt-1 text-xs text-mute">Full moon ${short(mp.nextFull)} · New moon ${short(mp.nextNew)}</p>
+        </div>
+      </div>
+      <p class="mt-4 text-sm leading-relaxed">${sign.moonToday}</p>
+      ${natal === sign.name ? `<p class="mt-3 rounded-xl border-2 border-ink bg-blush p-3 text-sm font-semibold">The moon is in your moon sign today, so your feelings run extra clear. Trust your gut.</p>` : ""}
+      <a href="/moon" class="btn mt-4">Moon calendar →</a>`;
+  };
+
+  const renderTarot = () => {
+    const saved = store.get<{ date: string; main: { id: string; reversed: boolean } }>("cc-tarot");
+    const card = saved && saved.date === dayKey() ? DECK.find((c) => c.id === saved.main.id) : null;
+    $("today-tarot").innerHTML = card
+      ? `<p class="eyebrow mb-3 !bg-lilac">Your card today</p>
+        <div class="flex items-center gap-5">
+          <div class="tcard w-24 shrink-0 ${saved!.main.reversed ? "rotate-180" : ""}">${cardSVG(card)}</div>
+          <div>
+            <p class="font-display text-2xl font-bold">${card.name}${saved!.main.reversed ? " <span class='text-sm font-sans text-mute'>(reversed)</span>" : ""}</p>
+            <p class="mt-1 text-sm font-semibold text-rose">${saved!.main.reversed ? card.reversed : card.upright}</p>
+            <a href="/tarot" class="mt-3 inline-block text-sm font-extrabold underline">Read it again →</a>
+          </div>
+        </div>`
+      : `<p class="eyebrow mb-3 !bg-lilac">Tarot</p>
+        <div class="flex items-center gap-5">
+          <div class="tcard w-20 shrink-0 -rotate-6">${cardSVG(DECK[17])}</div>
+          <div>
+            <p class="font-display text-2xl font-bold">Your card is waiting</p>
+            <p class="mt-1 text-sm text-mute">Shuffle the deck and pick the card that calls to you.</p>
+            <a href="/tarot" class="btn btn-dark mt-3">Pull today's card</a>
+          </div>
+        </div>`;
+  };
+
+  render();
+  window.addEventListener("cc-profile", () => {
+    render();
+    if (getProfile()) document.getElementById("profile")!.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("edit-profile").addEventListener("click", () => ($("edit-box").hidden = !$("edit-box").hidden));
+</script>

@@ -1,0 +1,37 @@
+---
+const year = new Date().getFullYear();
+---
+
+<footer class="relative z-[1] mt-16 border-t-[3px] border-ink bg-paper text-ink">
+  <div class="mx-auto grid max-w-[1180px] gap-6 px-4 py-10 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
+    <div>
+      <p class="font-display text-xl font-bold">Cosmic Corner ✦</p>
+      <p class="mt-2 max-w-sm text-sm text-mute">
+        Horoscopes, tarot, moon phases and numbers, written and drawn from scratch. Made for fun, so take it as a
+        mirror for reflection, not a prediction.
+      </p>
+    </div>
+    <div>
+      <p class="kicker mb-2">Readings</p>
+      <ul class="space-y-1 text-sm font-semibold">
+        <li><a class="hover:underline" href="/tarot">Daily tarot</a></li>
+        <li><a class="hover:underline" href="/tarot/deck">The full deck</a></li>
+        <li><a class="hover:underline" href="/horoscopes">Horoscopes</a></li>
+        <li><a class="hover:underline" href="/compatibility">Love match</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="kicker mb-2">Sky &amp; numbers</p>
+      <ul class="space-y-1 text-sm font-semibold">
+        <li><a class="hover:underline" href="/moon">Moon calendar</a></li>
+        <li><a class="hover:underline" href="/numbers">Numerology &amp; destiny matrix</a></li>
+        <li><a class="hover:underline" href="/cookie">Fortune cookie</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="border-t-2 border-ink/15">
+    <p class="mx-auto max-w-[1180px] px-4 py-4 text-xs font-semibold text-mute sm:px-6">
+      © {year} Made for fun by Dinithi. Your details stay in your browser and are never sent anywhere.
+    </p>
+  </div>
+</footer>

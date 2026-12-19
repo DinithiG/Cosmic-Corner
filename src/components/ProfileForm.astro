@@ -1,0 +1,56 @@
+---
+// Name, birthday and optional birth time. Saved in this browser only and shared by every page.
+interface Props {
+  id?: string;
+  compact?: boolean;
+}
+const { id = "profile-form", compact = false } = Astro.props;
+---
+
+<form id={id} class="profile-form grid gap-3" data-compact={compact ? "1" : undefined}>
+  <div class={`grid gap-3 ${compact ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+    <label class="grid gap-1 text-sm font-bold">
+      Your first name
+      <input name="name" class="field" autocomplete="given-name" maxlength="40" placeholder="e.g. Luna" required />
+    </label>
+    <label class="grid gap-1 text-sm font-bold">
+      Birthday
+      <input name="birthday" type="date" class="field" min="1900-01-01" required />
+    </label>
+    <label class={`grid gap-1 text-sm font-bold ${compact ? "" : "sm:col-span-2"}`}>
+      <span>Birth time <span class="font-semibold text-mute">(optional, for your moon sign)</span></span>
+      <input name="time" type="time" class="field" />
+    </label>
+  </div>
+  <div class="flex flex-wrap items-center gap-3">
+    <button type="submit" class="btn btn-dark">Reveal my chart ✦</button>
+    <button type="button" class="profile-clear text-sm font-bold text-mute underline hover:text-ink" hidden>Forget me</button>
+    <span class="text-xs text-mute">Saved only in this browser.</span>
+  </div>
+</form>
+
+<script>
+  import { getProfile, setProfile, clearProfile } from "../lib/cosmic";
+
+  document.querySelectorAll<HTMLFormElement>("form.profile-form").forEach((form) => {
+    const el = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+    const clear = form.querySelector<HTMLButtonElement>(".profile-clear")!;
+    el("birthday").max = new Date().toISOString().slice(0, 10);
+
+    const fill = () => {
+      const p = getProfile();
+      el("name").value = p?.name || "";
+      el("birthday").value = p?.birthday || "";
+      el("time").value = p?.time || "";
+      clear.hidden = !p;
+    };
+    fill();
+    window.addEventListener("cc-profile", fill);
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      setProfile({ name: el("name").value.trim(), birthday: el("birthday").value, time: el("time").value || undefined });
+    });
+    clear.addEventListener("click", () => clearProfile());
+  });
+</script>

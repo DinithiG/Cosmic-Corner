@@ -1,0 +1,52 @@
+---
+import Layout from "@layouts/Layout.astro";
+import PageHeader from "@components/PageHeader.astro";
+import { DECK, SUITS } from "../../data/tarot";
+import { cardSVG } from "../../lib/tarot-art";
+
+const groups = [
+  { key: "major", title: "Major arcana", text: "Twenty-two big life themes, from the Fool's first step to the World's completion.", cards: DECK.filter((c) => c.arcana === "major") },
+  ...Object.entries(SUITS).map(([key, s]) => ({ key, title: s.name, text: s.domain, cards: DECK.filter((c) => c.id.startsWith(key + "-")) })),
+];
+---
+
+<Layout title="The full deck" description="All 78 cards of the Cosmic Corner line-art tarot deck, with what each one means upright and reversed.">
+  <PageHeader eyebrow="78 hand-drawn cards" title={`The <span class="gold-text italic">deck</span>`} intro="Every card drawn in gold line art. Tap a card to read what it means.">
+    <nav class="mt-7 flex flex-wrap justify-center gap-2" aria-label="Jump to a suit">
+      {groups.map((g) => <a href={`#${g.key}`} class="chip shadow-[2px_2px_0_#f3d28b]">{g.title}</a>)}
+    </nav>
+  </PageHeader>
+
+  <div class="mx-auto max-w-[1180px] space-y-12 px-5">
+    {
+      groups.map((g) => (
+        <section id={g.key} class="panel scroll-mt-24">
+          <h2 class="text-3xl md:text-4xl">{g.title}</h2>
+          <p class="mt-1 mb-6 max-w-2xl text-mute">{g.text}</p>
+          <div class="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4 lg:grid-cols-6">
+            {g.cards.map((c) => (
+              <details class="deck-item group">
+                <summary class="cursor-pointer list-none">
+                  <span class="tcard block transition-transform duration-200 group-hover:-translate-y-1" style="filter:drop-shadow(3px 3px 0 #111)" set:html={cardSVG(c)} />
+                  <span class="sr-only">{c.name}</span>
+                </summary>
+                <div class="mt-3 rounded-xl border-2 border-ink bg-white p-3 text-xs leading-relaxed">
+                  <p class="font-bold text-ink">{c.name}</p>
+                  <p class="mt-1"><span class="font-bold text-rose">Upright:</span> {c.upright}</p>
+                  <p class="mt-1"><span class="font-bold text-violet">Reversed:</span> {c.reversed}</p>
+                  <p class="mt-1 text-mute">{c.message}</p>
+                </div>
+              </details>
+            ))}
+          </div>
+        </section>
+      ))
+    }
+  </div>
+</Layout>
+
+<style>
+  .deck-item summary::-webkit-details-marker {
+    display: none;
+  }
+</style>

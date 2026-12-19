@@ -1,0 +1,299 @@
+---
+import Layout from "@layouts/Layout.astro";
+import PageHeader from "@components/PageHeader.astro";
+import { FLAVOURS } from "../data/fortunes";
+const flavours = [{ key: "mix", label: "Surprise me", emoji: "✨" }, ...FLAVOURS.map(({ key, label, emoji }) => ({ key, label, emoji }))];
+---
+
+<Layout title="Fortune cookie" description="Pick a flavour, crack open a fortune cookie and get a fortune, lucky numbers and a tiny quest for today.">
+  <PageHeader eyebrow="fortune cookie" title={`Crack a <span class="gold-text italic">cookie</span>`} intro="Pick a flavour, then tap the cookie to crack it open." />
+
+  <section class="mx-auto max-w-2xl px-5 text-center">
+    <div class="mb-8 flex flex-wrap justify-center gap-2" role="radiogroup" aria-label="Cookie flavour">
+      {
+        flavours.map((f, i) => (
+          <button type="button" role="radio" aria-checked={i === 0 ? "true" : "false"} data-flavour={f.key} class="flavour">
+            <span aria-hidden="true">{f.emoji}</span> {f.label}
+          </button>
+        ))
+      }
+    </div>
+      <div class="cookie-stage">
+        <button type="button" id="cookie-btn" class="cookie2" aria-label="Crack the fortune cookie">
+          <svg viewBox="0 0 240 170" aria-hidden="true">
+            <defs>
+              <linearGradient id="dough" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffd98a" />
+                <stop offset="100%" stop-color="#e9a64b" />
+              </linearGradient>
+            </defs>
+            <g class="ck2-paper">
+              <rect x="48" y="96" width="144" height="20" rx="3" fill="#fff" stroke="#111" stroke-width="3" />
+              <text x="120" y="110" text-anchor="middle" font-size="9" font-weight="800" fill="#e8418f">✦ ✦ ✦</text>
+            </g>
+            <g class="ck2-half ck2-left">
+              <path d="M120 45 C70 45 34 81 41 124 C48 146 84 146 120 117 Z" fill="url(#dough)" stroke="#111" stroke-width="4" stroke-linejoin="round" />
+              <path d="M56 122 C72 108 98 106 120 117" fill="none" stroke="#b36b1f" stroke-width="3" stroke-linecap="round" />
+              <ellipse cx="78" cy="78" rx="12" ry="6" fill="#fff" opacity=".55" transform="rotate(-30 78 78)" />
+            </g>
+            <g class="ck2-half ck2-right">
+              <path d="M120 45 C170 45 206 81 199 124 C192 146 156 146 120 117 Z" fill="url(#dough)" stroke="#111" stroke-width="4" stroke-linejoin="round" />
+              <path d="M184 122 C168 108 142 106 120 117" fill="none" stroke="#b36b1f" stroke-width="3" stroke-linecap="round" />
+            </g>
+          </svg>
+          {Array.from({ length: 8 }, (_, i) => <span class="spark" style={`--a:${i * 45}deg`} aria-hidden="true">✦</span>)}
+        </button>
+        <p id="cookie-hint" class="mt-6 font-extrabold text-ink">Tap to crack it open</p>
+      </div>
+
+      <div id="fortune-card" class="fortune-card mx-auto mt-6 max-w-lg text-left" hidden>
+        <p id="fortune-for" class="eyebrow !bg-white">Your fortune</p>
+        <p id="fortune" class="mt-3 text-2xl leading-snug font-black text-ink" aria-live="polite"></p>
+        <div id="cookie-extra" class="mt-4 space-y-4">
+          <p id="lucky" class="font-mono text-sm font-bold text-violet"></p>
+          <dl id="lucky-more" class="flex flex-wrap gap-x-6 gap-y-1 text-sm"></dl>
+          <div class="tile bg-white p-4">
+            <p class="text-xs font-extrabold tracking-[0.08em] text-rose uppercase">Today's tiny quest</p>
+            <p id="quest" class="mt-1 font-semibold text-ink"></p>
+          </div>
+        </div>
+      </div>
+      <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+        <button type="button" id="cookie-again" class="btn btn-dark hidden">Another cookie</button>
+        <button type="button" id="cookie-copy" class="btn hidden">Copy fortune</button>
+      </div>
+      <p id="cookie-count" class="mt-4 text-xs text-star"></p>
+  </section>
+</Layout>
+
+<style is:global>
+  /* ---------- Cookie flavours ---------- */
+  .flavour {
+    border-radius: 999px;
+    border: 2.5px solid #111;
+    padding: 6px 14px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #111;
+    background: #fff;
+    box-shadow: 2px 2px 0 #111;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .flavour:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 #111;
+  }
+  .flavour[aria-checked="true"] {
+    background: var(--color-butter);
+    font-weight: 800;
+  }
+  .flavour:focus-visible {
+    outline: 2px solid var(--color-cyan);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Fortune cookie ---------- */
+  .cookie-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0 auto;
+    padding: 18px 0 8px;
+    max-width: 420px;
+    border: 3px solid #111;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 6px 6px 0 #111;
+  }
+  .cookie2 {
+    position: relative;
+    width: 240px;
+    height: 170px;
+    cursor: pointer;
+    border-radius: 24px;
+  }
+  .cookie2 svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    animation: bob 3s ease-in-out infinite;
+  }
+  .cookie2:focus-visible {
+    outline: 3px solid #ff6fb1;
+    outline-offset: 4px;
+  }
+  .cookie2:not(.cracked):hover svg {
+    animation: wiggle 0.5s ease;
+  }
+  .cookie2.shake svg {
+    animation: shake 0.55s ease;
+  }
+  .ck2-half,
+  .ck2-paper {
+    transform-box: view-box;
+    transition: transform 0.6s cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  .ck2-left { transform-origin: 120px 117px; }
+  .ck2-right { transform-origin: 120px 117px; }
+  .ck2-paper {
+    transform-origin: 120px 106px;
+    transform: scaleX(0.12);
+  }
+  .cookie2.cracked svg { animation: none; }
+  .cookie2.cracked .ck2-left { transform: translate(-50px, 18px) rotate(-26deg); }
+  .cookie2.cracked .ck2-right { transform: translate(50px, 18px) rotate(26deg); }
+  .cookie2.cracked .ck2-paper {
+    transform: translateY(-14px) scaleX(1);
+    transition-delay: 0.2s;
+  }
+  .spark {
+    position: absolute;
+    left: 50%;
+    top: 55%;
+    color: #e8418f;
+    font-size: 18px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .spark:nth-child(even) { color: #8b5cf6; font-size: 14px; }
+  .spark:nth-child(3n) { color: #f5b301; }
+  .cookie2.cracked .spark {
+    animation: burst 0.8s ease-out 0.15s both;
+  }
+  .fortune-card {
+    border: 3px solid #111;
+    border-radius: 18px;
+    background: var(--color-peach);
+    padding: 22px 24px;
+    box-shadow: 6px 6px 0 #111;
+    animation: pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+  .fortune-card[hidden] { display: none; }
+  @keyframes bob {
+    50% { transform: translateY(-6px); }
+  }
+  @keyframes wiggle {
+    25% { transform: rotate(-5deg); }
+    75% { transform: rotate(5deg); }
+  }
+  @keyframes shake {
+    15% { transform: translateX(-8px) rotate(-6deg); }
+    30% { transform: translateX(8px) rotate(6deg); }
+    45% { transform: translateX(-6px) rotate(-4deg); }
+    60% { transform: translateX(6px) rotate(4deg); }
+    75% { transform: translateX(-3px) rotate(-2deg); }
+  }
+  @keyframes burst {
+    0% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--a)) translateY(0) scale(0.4); }
+    70% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--a)) translateY(-95px) scale(1.1); }
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: translateY(14px) scale(0.94); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ck2-half, .ck2-paper { transition: none; }
+    .cookie2 svg, .cookie2.cracked .spark, .fortune-card { animation: none; }
+  }
+</style>
+
+<script>
+  import { FLAVOURS, QUESTS, LUCKY } from "../data/fortunes";
+  import { store, pick, shuffle, getProfile, firstName } from "../lib/cosmic";
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id.replace(/^#/, "")) as T;
+
+  // ---------- Fortune cookie ----------
+  const cookie = $<HTMLButtonElement>("#cookie-btn");
+  const fortune = $("#fortune");
+  const card = $("#fortune-card");
+  const cookieHint = $("#cookie-hint");
+  const again = $<HTMLButtonElement>("#cookie-again");
+  const copy = $<HTMLButtonElement>("#cookie-copy");
+  const countEl = $("#cookie-count");
+  const chips = [...document.querySelectorAll<HTMLButtonElement>(".flavour")];
+  let flavour = "mix";
+  let opened = store.get<number>("cc-cookies") || 0;
+  const showCount = () => {
+    if (opened) countEl.textContent = `You have opened ${opened} cookie${opened === 1 ? "" : "s"} here.`;
+  };
+  showCount();
+
+  const ALL = FLAVOURS.flatMap((f) => f.fortunes.map((text) => ({ text, flavour: f })));
+  const nextFortune = () => {
+    const pool = flavour === "mix" ? ALL : ALL.filter((f) => f.flavour.key === flavour);
+    // Avoid repeats until every fortune in this flavour has been seen.
+    let seen = new Set(store.get<string[]>("cc-seen") || []);
+    let fresh = pool.filter((f) => !seen.has(f.text));
+    if (!fresh.length) {
+      pool.forEach((f) => seen.delete(f.text));
+      fresh = pool;
+    }
+    const choice = pick(fresh);
+    seen.add(choice.text);
+    store.set("cc-seen", [...seen]);
+    return choice;
+  };
+
+  const resetCookie = () => {
+    cookie.classList.remove("cracked", "shake");
+    cookie.setAttribute("aria-label", "Crack the fortune cookie");
+    fortune.textContent = "";
+    card.hidden = true;
+    cookieHint.textContent = "Tap to crack it open";
+    again.classList.add("hidden");
+    copy.classList.add("hidden");
+  };
+
+  chips.forEach((chip) =>
+    chip.addEventListener("click", () => {
+      flavour = chip.dataset.flavour!;
+      chips.forEach((c) => c.setAttribute("aria-checked", String(c === chip)));
+      resetCookie();
+    }),
+  );
+
+  cookie.addEventListener("click", () => {
+    if (cookie.classList.contains("cracked") || cookie.classList.contains("shake")) return;
+    cookie.classList.add("shake");
+    cookieHint.textContent = "Cracking…";
+    setTimeout(() => {
+      cookie.classList.remove("shake");
+      cookie.classList.add("cracked");
+      cookieHint.textContent = "✦ Your fortune is out ✦";
+    }, 550);
+    cookie.setAttribute("aria-label", "Cracked fortune cookie");
+    const f = nextFortune();
+    const nums = shuffle([...Array(60)].map((_, i) => i + 1)).slice(0, 6).sort((a, b) => a - b);
+    setTimeout(() => {
+      fortune.textContent = `“${f.text}”`;
+      const who = firstName(getProfile());
+      $("fortune-for").textContent = who ? `${who}'s fortune` : "Your fortune";
+      $("lucky").textContent = `Lucky numbers: ${nums.join(" · ")}`;
+      $("lucky-more").innerHTML = `
+        <div><dt class="inline font-bold text-rose">Flavour</dt> <dd class="inline text-ink">${f.flavour.emoji} ${f.flavour.label}</dd></div>
+        <div><dt class="inline font-bold text-rose">Lucky colour</dt> <dd class="inline text-ink">${pick(LUCKY.colours)}</dd></div>
+        <div><dt class="inline font-bold text-rose">Lucky charm</dt> <dd class="inline text-ink">${pick(LUCKY.items)}</dd></div>
+        <div><dt class="inline font-bold text-rose">Lucky time</dt> <dd class="inline text-ink">${pick(LUCKY.times)}</dd></div>`;
+      $("quest").textContent = pick(QUESTS);
+      card.hidden = false;
+      // Bring the fortune into view without jumping past the cookie.
+      requestAnimationFrame(() => card.scrollIntoView({ behavior: "smooth", block: "center" }));
+      again.classList.remove("hidden");
+      copy.classList.remove("hidden");
+      copy.textContent = "Copy fortune";
+      opened += 1;
+      store.set("cc-cookies", opened);
+      showCount();
+    }, 1250);
+  });
+  again.addEventListener("click", resetCookie);
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(`${fortune.textContent} - from the Cosmic Corner, ${location.origin}`);
+      copy.textContent = "Copied ✓";
+    } catch {
+      copy.textContent = "Could not copy";
+    }
+  });
+</script>

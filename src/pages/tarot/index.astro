@@ -1,0 +1,373 @@
+---
+import Layout from "@layouts/Layout.astro";
+import PageHeader from "@components/PageHeader.astro";
+import { cardBackSVG } from "../../lib/tarot-art";
+const back = cardBackSVG();
+---
+
+<Layout title="Daily tarot" description="Shuffle a hand-drawn 78-card line-art tarot deck and pull your card of the day, or lay out a past, present and future spread.">
+  <PageHeader
+    eyebrow="daily tarot"
+    title={`Pull your <span class="gold-text italic">card</span>`}
+    intro="Take a breath, think about your day, then shuffle all 78 hand-drawn cards and pick the one that calls to you."
+  >
+    <div class="mt-7 inline-flex rounded-full border-[2.5px] border-ink bg-paper p-1 text-ink shadow-[4px_4px_0_#f3d28b]" role="radiogroup" aria-label="Reading type">
+      <button type="button" role="radio" aria-checked="true" data-mode="daily" class="mode rounded-full px-4 py-1.5 text-sm font-extrabold">Card of the day</button>
+      <button type="button" role="radio" aria-checked="false" data-mode="spread" class="mode rounded-full px-4 py-1.5 text-sm font-extrabold">Past · Present · Future</button>
+    </div>
+  </PageHeader>
+
+  <div class="mx-auto max-w-5xl px-5">
+    <section id="tarot-stage" class="pb-6 text-center">
+      <div id="deck" class="deck" aria-hidden="true">
+        {Array.from({ length: 6 }, (_, i) => <span class="deck-card tcard" style={`--i:${i}`} set:html={back} />)}
+      </div>
+      <div id="fan" class="fan" role="group" aria-label="Face-down cards. Pick one." hidden></div>
+      <div id="slots" class="mx-auto mt-4 hidden max-w-md grid-cols-3 gap-3" aria-live="polite"></div>
+      <div class="mt-8 flex flex-wrap items-center justify-center gap-4">
+        <button type="button" id="shuffle" class="btn btn-gold btn-sky">Shuffle the deck</button>
+        <span id="tarot-hint" class="text-sm font-semibold text-star" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <section id="tarot-reading" class="scroll-mt-24" aria-live="polite" hidden></section>
+
+    <p class="mt-12 text-center">
+      <a href="/tarot/deck" class="btn btn-sky">Browse all 78 cards →</a>
+    </p>
+  </div>
+</Layout>
+
+<style is:global>
+  .mode[aria-checked="true"] {
+    background: var(--color-indigo);
+    color: var(--color-gold);
+  }
+  .deck {
+    position: relative;
+    width: 130px;
+    aspect-ratio: 5 / 8;
+    margin: 8px auto 0;
+  }
+  .deck-card {
+    position: absolute;
+    inset: 0;
+    transform: translate(calc(var(--i) * -2px), calc(var(--i) * -2px));
+    filter: drop-shadow(3px 3px 0 #111);
+  }
+  .deck.shuffling .deck-card {
+    animation: riffle 0.45s ease-in-out calc(var(--i) * 40ms) 3;
+  }
+  .deck.shuffling .deck-card:nth-child(odd) {
+    animation-name: riffle-r;
+  }
+  @keyframes riffle {
+    50% { transform: translate(-72px, -6px) rotate(-10deg); }
+  }
+  @keyframes riffle-r {
+    50% { transform: translate(72px, -6px) rotate(10deg); }
+  }
+
+  .fan {
+    position: relative;
+    height: 270px;
+    margin: 8px auto 0;
+    max-width: 720px;
+  }
+  .fan-card {
+    position: absolute;
+    left: 50%;
+    bottom: 10px;
+    width: clamp(64px, 14vw, 110px);
+    margin-left: calc(clamp(64px, 14vw, 110px) / -2);
+    transform-origin: 50% 160%;
+    transform: rotate(var(--rot)) translateY(0);
+    cursor: pointer;
+    filter: drop-shadow(2px 2px 0 #111);
+    transition: transform 0.25s ease, filter 0.25s ease, opacity 0.4s ease;
+    animation: fan-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--i) * 45ms);
+  }
+  .fan-card:hover,
+  .fan-card:focus-visible {
+    transform: rotate(var(--rot)) translateY(-26px);
+    filter: drop-shadow(4px 4px 0 #ff6fb1);
+    outline: none;
+  }
+  .fan-card.taken {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .fan-card.chosen {
+    transform: rotate(0deg) translateY(-44px) scale(1.12);
+    z-index: 30;
+  }
+  .fan.picked .fan-card:not(.chosen) {
+    opacity: 0;
+  }
+  @keyframes fan-in {
+    from { transform: rotate(0deg) translateY(30px); opacity: 0; }
+  }
+
+  .slot {
+    aspect-ratio: 5 / 8;
+    border: 2px dashed rgba(243, 210, 139, 0.5);
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    color: var(--color-gold);
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .slot.filled {
+    border: 0;
+  }
+
+  /* Card flip */
+  .flip {
+    perspective: 1000px;
+  }
+  .flip-inner {
+    position: relative;
+    display: block;
+    transform-style: preserve-3d;
+    animation: flip-in 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: var(--delay, 0ms);
+  }
+  .flip-face {
+    display: block;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    filter: drop-shadow(5px 5px 0 #111);
+  }
+  .flip-back {
+    position: absolute;
+    inset: 0;
+    transform: rotateY(180deg);
+  }
+  .flip.reversed .flip-front svg {
+    transform: rotate(180deg);
+  }
+  @keyframes flip-in {
+    from { transform: rotateY(180deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fan-card, .deck.shuffling .deck-card, .flip-inner { animation: none; }
+  }
+</style>
+
+<script>
+  import { DECK, type TarotCard } from "../../data/tarot";
+  import { cardSVG, cardBackSVG } from "../../lib/tarot-art";
+  import { store, dayKey, niceDate, pick, shuffle, getProfile, firstName, esc } from "../../lib/cosmic";
+
+  type Pull = { id: string; reversed: boolean };
+  type Daily = { date: string; main: Pull; clarifier?: Pull };
+  const byId = new Map(DECK.map((c) => [c.id, c]));
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  const deckEl = $("deck"), fan = $("fan"), slots = $("slots"), hint = $("tarot-hint"), stage = $("tarot-stage"), readingEl = $("tarot-reading");
+  const shuffleBtn = $<HTMLButtonElement>("shuffle");
+  const FAN_SIZE = 13;
+  const SPREAD = ["Past", "Present", "Future"];
+  const back = cardBackSVG();
+  let mode: "daily" | "spread" = "daily";
+  let spreadPicks: Pull[] = [];
+
+  const flipCard = (card: TarotCard, reversed: boolean, width = "w-full", delay = 0) => `
+    <div class="flip ${reversed ? "reversed" : ""} ${width} mx-auto" style="--delay:${delay}ms">
+      <span class="flip-inner">
+        <span class="flip-face flip-front tcard">${cardSVG(card)}</span>
+        <span class="flip-face flip-back tcard">${back}</span>
+      </span>
+    </div>`;
+
+  const box = (title: string, body: string, tint: string) => `
+    <div class="tile ${tint}"><p class="kicker">${title}</p><p class="mt-1.5 text-sm leading-relaxed">${body}</p></div>`;
+
+  const kindText = (card: TarotCard) =>
+    card.arcana === "major"
+      ? "A major arcana card: a big theme for your day, not just a passing mood."
+      : "A minor arcana card: everyday energy you can work with right away.";
+
+  const nameOf = () => {
+    const n = firstName(getProfile());
+    return n ? esc(n) + ", " : "";
+  };
+
+  // ---------- Card of the day ----------
+  const renderDaily = (daily: Daily) => {
+    const card = byId.get(daily.main.id)!;
+    const rev = daily.main.reversed;
+    const clar = daily.clarifier ? byId.get(daily.clarifier.id)! : null;
+    readingEl.innerHTML = `
+      <div class="panel">
+        <div class="grid gap-8 md:grid-cols-[240px_1fr]">
+          ${flipCard(card, rev, "max-w-[240px]")}
+          <div>
+            <p class="kicker">${nameOf()}your card for ${niceDate()}</p>
+            <h2 class="mt-1 text-4xl">${card.name}${rev ? ' <span class="font-sans text-base font-semibold text-mute">(reversed)</span>' : ""}</h2>
+            <p class="mt-1 font-semibold text-rose">${rev ? card.reversed : card.upright}</p>
+            <p class="mt-1 text-xs text-mute">${kindText(card)}</p>
+            <p class="mt-4 text-lg leading-relaxed">${card.message}</p>
+            ${rev ? `<p class="mt-3 rounded-xl border-2 border-ink bg-blush p-3 text-sm leading-relaxed"><strong>Reversed today.</strong> ${card.shadow}</p>` : ""}
+          </div>
+        </div>
+        <div class="mt-7 grid gap-4 sm:grid-cols-3">
+          ${box("Love &amp; friendship", card.love, "bg-blush")}
+          ${box("Work &amp; study", card.work, "bg-sky")}
+          ${box("Advice for today", card.advice, "bg-butter")}
+        </div>
+        <div class="tile tile-night mt-4 p-6">
+          <p class="kicker !text-gold">A question to sit with</p>
+          <p class="mt-1.5 font-display text-xl italic">“${card.question}”</p>
+        </div>
+        ${clar ? `
+          <div class="tile mt-6 grid items-center gap-5 bg-lilac sm:grid-cols-[110px_1fr]">
+            ${flipCard(clar, daily.clarifier!.reversed, "max-w-[110px]")}
+            <div>
+              <p class="kicker">Clarifier card</p>
+              <p class="mt-1 font-display text-2xl font-bold">${clar.name}${daily.clarifier!.reversed ? ' <span class="font-sans text-sm text-mute">(reversed)</span>' : ""}</p>
+              <p class="mt-1 text-sm font-semibold text-rose">${daily.clarifier!.reversed ? clar.reversed : clar.upright}</p>
+              <p class="mt-2 text-sm leading-relaxed">${daily.clarifier!.reversed ? clar.shadow : clar.message}</p>
+              <p class="mt-2 text-sm"><strong>Try this:</strong> ${clar.advice}</p>
+            </div>
+          </div>` : ""}
+        <div class="mt-6 flex flex-wrap items-center gap-4">
+          ${clar ? "" : `<button type="button" id="clarify" class="btn btn-dark">Pull a clarifier card</button>`}
+          <p class="text-sm text-mute">One card a day. Come back after midnight for a new one ✦</p>
+        </div>
+      </div>`;
+    readingEl.hidden = false;
+    stage.hidden = true;
+    readingEl.querySelector("#clarify")?.addEventListener("click", () => {
+      const pool = DECK.filter((c) => c.id !== daily.main.id);
+      daily.clarifier = { id: pick(pool).id, reversed: Math.random() < 0.2 };
+      store.set("cc-tarot", daily);
+      renderDaily(daily);
+    });
+  };
+
+  // ---------- Three-card spread ----------
+  const renderSpread = (picks: Pull[]) => {
+    const cards = picks.map((p) => byId.get(p.id)!);
+    readingEl.innerHTML = `
+      <div class="panel">
+        <p class="kicker">${nameOf()}your three-card spread</p>
+        <h2 class="mt-1 text-4xl">Past, present &amp; future</h2>
+        <div class="mt-7 grid gap-8 md:grid-cols-3">
+          ${cards.map((c, i) => `
+            <div>
+              ${flipCard(c, picks[i].reversed, "max-w-[200px]", i * 250)}
+              <p class="mt-5 text-center"><span class="eyebrow">${SPREAD[i]}</span></p>
+              <h3 class="mt-3 text-center text-2xl">${c.name}${picks[i].reversed ? ' <span class="font-sans text-sm text-mute">(reversed)</span>' : ""}</h3>
+              <p class="mt-1 text-center text-sm font-semibold text-rose">${picks[i].reversed ? c.reversed : c.upright}</p>
+              <p class="mt-3 text-sm leading-relaxed">${picks[i].reversed ? c.shadow : c.message}</p>
+            </div>`).join("")}
+        </div>
+        <div class="tile tile-night mt-8 p-6">
+          <p class="kicker !text-gold">Putting it together</p>
+          <p class="mt-1.5 leading-relaxed">You are moving from <strong>${cards[0].name}</strong> through <strong>${cards[1].name}</strong> toward <strong>${cards[2].name}</strong>. ${cards[2].advice}</p>
+        </div>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <button type="button" id="again" class="btn btn-dark">New spread</button>
+        </div>
+      </div>`;
+    readingEl.hidden = false;
+    stage.hidden = true;
+    readingEl.querySelector("#again")?.addEventListener("click", () => {
+      readingEl.hidden = true;
+      stage.hidden = false;
+      resetStage();
+    });
+  };
+
+  const resetStage = () => {
+    fan.hidden = true;
+    fan.classList.remove("picked");
+    deckEl.hidden = false;
+    slots.classList.add("hidden");
+    slots.classList.remove("grid");
+    shuffleBtn.textContent = "Shuffle the deck";
+    hint.textContent = mode === "daily" ? "" : "You will pick three cards.";
+  };
+
+  const choose = (btnEl: HTMLButtonElement, card: TarotCard) => {
+    if (mode === "daily") {
+      if (fan.classList.contains("picked")) return;
+      fan.classList.add("picked");
+      btnEl.classList.add("chosen");
+      hint.textContent = "Turning your card…";
+      const daily: Daily = { date: dayKey(), main: { id: card.id, reversed: Math.random() < 0.2 } };
+      store.set("cc-tarot", daily);
+      setTimeout(() => {
+        renderDaily(daily);
+        readingEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 700);
+      return;
+    }
+    if (spreadPicks.length >= 3 || btnEl.classList.contains("taken")) return;
+    btnEl.classList.add("taken");
+    spreadPicks.push({ id: card.id, reversed: Math.random() < 0.2 });
+    const slot = slots.children[spreadPicks.length - 1] as HTMLElement;
+    slot.classList.add("filled");
+    slot.innerHTML = `<span class="tcard block w-full" style="filter:drop-shadow(2px 2px 0 #111)">${back}</span>`;
+    if (spreadPicks.length < 3) {
+      hint.textContent = `Now pick your ${SPREAD[spreadPicks.length].toLowerCase()} card.`;
+      return;
+    }
+    hint.textContent = "Turning your cards…";
+    setTimeout(() => {
+      renderSpread(spreadPicks);
+      readingEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 700);
+  };
+
+  shuffleBtn.addEventListener("click", () => {
+    shuffleBtn.disabled = true;
+    fan.hidden = true;
+    fan.classList.remove("picked");
+    deckEl.hidden = false;
+    deckEl.classList.add("shuffling");
+    hint.textContent = "Shuffling all 78 cards…";
+    spreadPicks = [];
+    slots.classList.toggle("hidden", mode === "daily");
+    slots.classList.toggle("grid", mode === "spread");
+    slots.innerHTML = SPREAD.map((s) => `<div class="slot">${s}</div>`).join("");
+    const drawn = shuffle(DECK).slice(0, FAN_SIZE);
+    setTimeout(() => {
+      deckEl.classList.remove("shuffling");
+      deckEl.hidden = true;
+      const spread = 64;
+      fan.innerHTML = drawn
+        .map((_, i) => {
+          const rot = -spread / 2 + (spread * i) / (FAN_SIZE - 1);
+          return `<button type="button" class="fan-card tcard" style="--rot:${rot}deg;--i:${i}" aria-label="Card ${i + 1} of ${FAN_SIZE}">${back}</button>`;
+        })
+        .join("");
+      fan.hidden = false;
+      fan.querySelectorAll<HTMLButtonElement>(".fan-card").forEach((b, i) => b.addEventListener("click", () => choose(b, drawn[i])));
+      hint.textContent = mode === "daily" ? "Pick the card that calls to you." : "Pick your past card.";
+      shuffleBtn.textContent = "Shuffle again";
+      shuffleBtn.disabled = false;
+    }, 1500);
+  });
+
+  // Mode switch
+  const modes = [...document.querySelectorAll<HTMLButtonElement>(".mode")];
+  const setMode = (m: typeof mode) => {
+    mode = m;
+    modes.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.mode === m)));
+    const saved = store.get<Daily>("cc-tarot");
+    if (m === "daily" && saved && saved.date === dayKey() && byId.has(saved.main.id)) {
+      renderDaily(saved);
+      return;
+    }
+    readingEl.hidden = true;
+    stage.hidden = false;
+    resetStage();
+  };
+  modes.forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode as typeof mode)));
+  setMode(new URLSearchParams(location.search).get("spread") !== null ? "spread" : "daily");
+</script>

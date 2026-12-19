@@ -1,0 +1,121 @@
+---
+import Layout from "@layouts/Layout.astro";
+import PageHeader from "@components/PageHeader.astro";
+import { SIGNS } from "../data/signs";
+---
+
+<Layout title="Love match" description="Zodiac compatibility for any two signs: love, friendship and work scores, element and modality chemistry.">
+  <PageHeader eyebrow="zodiac compatibility" title={`Love <span class="gold-text italic">match</span>`} intro="Pick two signs, or use your own birthday and theirs, to see how your stars line up." />
+
+  <div class="mx-auto max-w-4xl space-y-10 px-5">
+    <form id="match-form" class="panel grid items-end gap-4 sm:grid-cols-[1fr_auto_1fr]">
+      <fieldset class="grid gap-2">
+        <legend class="mb-2 text-sm font-bold">You</legend>
+        <select name="a" class="field" aria-label="Your sign">
+          {SIGNS.map((s) => <option value={s.slug}>{s.glyph + "\uFE0E"} {s.name}</option>)}
+        </select>
+      </fieldset>
+      <span class="hidden pb-2 text-center text-3xl sm:block" aria-hidden="true">♡</span>
+      <fieldset class="grid gap-2">
+        <legend class="mb-2 text-sm font-bold">Them</legend>
+        <select name="b" class="field" aria-label="Their sign">
+          {SIGNS.map((s, i) => <option value={s.slug} selected={i === 4}>{s.glyph + "\uFE0E"} {s.name}</option>)}
+        </select>
+      </fieldset>
+      <details class="sm:col-span-3">
+        <summary class="cursor-pointer text-sm font-bold underline">Don't know their sign? Use their birthday</summary>
+        <div class="mt-3 flex flex-wrap items-end gap-3">
+          <label class="grid gap-1 text-sm font-bold">Their name <input name="their" class="field" maxlength="30" placeholder="optional" /></label>
+          <label class="grid gap-1 text-sm font-bold">Their birthday <input name="bday" type="date" class="field" /></label>
+        </div>
+      </details>
+      <button type="submit" class="btn btn-dark sm:col-span-3 sm:justify-self-start">Check our match ✦</button>
+    </form>
+
+    <section id="match-out" class="scroll-mt-24" aria-live="polite" hidden></section>
+  </div>
+</Layout>
+
+<script>
+  import { bySlug, sunSign } from "../data/signs";
+  import { compatibility, getProfile, profileSign, firstName, esc, vs } from "../lib/cosmic";
+
+  const form = document.getElementById("match-form") as HTMLFormElement;
+  const out = document.getElementById("match-out")!;
+  const el = (n: string) => form.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement;
+
+  const ring = (pct: number) => {
+    const c = 2 * Math.PI * 52;
+    return `<svg viewBox="0 0 120 120" class="h-40 w-40" role="img" aria-label="${pct}% overall">
+      <circle cx="60" cy="60" r="52" fill="#fff" stroke="#111" stroke-width="3"/>
+      <circle cx="60" cy="60" r="52" fill="none" stroke="#ff6fb1" stroke-width="10" stroke-linecap="round"
+        stroke-dasharray="${(c * pct) / 100} ${c}" transform="rotate(-90 60 60)"/>
+      <text x="60" y="58" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-size="30" font-weight="700" fill="#111">${pct}%</text>
+      <text x="60" y="78" text-anchor="middle" font-size="9" font-weight="800" letter-spacing="1.5" fill="#5a5570">OVERALL</text>
+    </svg>`;
+  };
+  const bar = (label: string, n: number) => `
+    <div><div class="mb-1 flex justify-between text-sm font-bold"><span>${label}</span><span>${n}%</span></div>
+    <div class="bar"><span style="width:${n}%"></span></div></div>`;
+
+  const verdict = (n: number) =>
+    n >= 88 ? "Written in the stars" : n >= 78 ? "A lovely match" : n >= 68 ? "Plenty of potential" : n >= 58 ? "Spicy, with some work" : "Opposites with lessons to share";
+
+  const run = (scroll = true) => {
+    const bday = (el("bday") as HTMLInputElement).value;
+    if (bday) {
+      const [, m, d] = bday.split("-").map(Number);
+      el("b").value = sunSign(m, d).slug;
+    }
+    const a = bySlug.get(el("a").value)!;
+    const b = bySlug.get(el("b").value)!;
+    const r = compatibility(a, b);
+    const me = esc(firstName(getProfile()) || a.name);
+    const them = esc((el("their") as HTMLInputElement).value.trim() || b.name);
+    out.innerHTML = `
+      <div class="panel">
+        <div class="grid items-center gap-8 md:grid-cols-[auto_1fr]">
+          <div class="mx-auto text-center">
+            ${ring(r.overall)}
+            <p class="mt-2 text-sm font-semibold text-mute">${vs(a.glyph)} ${a.name} + ${vs(b.glyph)} ${b.name}</p>
+          </div>
+          <div>
+            <p class="kicker">${me} &amp; ${them}</p>
+            <h2 class="mt-1 text-4xl">${verdict(r.overall)}</h2>
+            <p class="mt-1 font-semibold text-rose">${r.aspect.name}</p>
+            <p class="mt-3 leading-relaxed">${r.aspect.text}</p>
+          </div>
+        </div>
+        <div class="mt-8 grid gap-4 sm:grid-cols-3">
+          ${bar("Love", r.love)}${bar("Friendship", r.friendship)}${bar("Work", r.work)}
+        </div>
+        <div class="mt-8 grid gap-4 md:grid-cols-2">
+          <div class="tile bg-peach"><p class="kicker">${a.element} + ${b.element}</p><p class="mt-1.5 text-sm leading-relaxed">${r.elements}</p></div>
+          <div class="tile bg-lilac"><p class="kicker">${a.modality} + ${b.modality}</p><p class="mt-1.5 text-sm leading-relaxed">${r.modalities}</p></div>
+        </div>
+        <div class="mt-4 grid gap-4 md:grid-cols-2">
+          <div class="tile"><p class="kicker">${a.name} in love</p><p class="mt-1.5 text-sm leading-relaxed">${a.love}</p></div>
+          <div class="tile"><p class="kicker">${b.name} in love</p><p class="mt-1.5 text-sm leading-relaxed">${b.love}</p></div>
+        </div>
+        <p class="mt-6 text-xs text-mute">Sun signs are only one piece of the puzzle. Real relationships are built by real people ✦</p>
+      </div>`;
+    out.hidden = false;
+    history.replaceState(null, "", `?a=${a.slug}&b=${b.slug}`);
+    if (scroll) out.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    run();
+  });
+
+  // Start from the link (?a=&b=), or from the visitor's own sign.
+  const q = new URLSearchParams(location.search);
+  const p = getProfile();
+  if (q.get("a") && bySlug.has(q.get("a")!)) el("a").value = q.get("a")!;
+  else if (p) el("a").value = profileSign(p).slug;
+  if (q.get("b") && bySlug.has(q.get("b")!)) {
+    el("b").value = q.get("b")!;
+    run(false);
+  }
+</script>

@@ -1,0 +1,87 @@
+---
+const links = [
+  { href: "/", text: "Today" },
+  { href: "/tarot", text: "Tarot" },
+  { href: "/horoscopes", text: "Horoscopes" },
+  { href: "/compatibility", text: "Love match" },
+  { href: "/moon", text: "Moon" },
+  { href: "/numbers", text: "Numbers" },
+  { href: "/cookie", text: "Cookie" },
+];
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const isActive = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
+---
+
+<header class="sticky top-0 z-50 border-b-[3px] border-ink bg-paper text-ink">
+  <nav class="mx-auto flex max-w-[1180px] items-center justify-between gap-3 px-4 py-3 sm:px-6" aria-label="Main">
+    <a href="/" class="flex items-center gap-2.5" aria-label="Cosmic Corner, home">
+      <span class="grid h-10 w-10 place-items-center rounded-full border-[2.5px] border-ink bg-indigo shadow-[2px_2px_0_#111]">
+        <svg viewBox="0 0 32 32" class="h-6 w-6" fill="none" stroke="#f3d28b" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <path d="M19 6a10 10 0 1 0 7 15 8 8 0 0 1-7-15Z" />
+          <path d="M23.5 7.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="#f3d28b" stroke="none" />
+        </svg>
+      </span>
+      <span class="font-display text-lg font-bold">Cosmic Corner</span>
+    </a>
+
+    <button
+      type="button"
+      id="menu-button"
+      class="grid h-10 w-10 place-items-center rounded-lg border-2 border-ink bg-white lg:hidden"
+      aria-expanded="false"
+      aria-controls="menu"
+      aria-label="Open menu"
+    >
+      <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+        <path d="M4 7h16M4 12h16M4 17h10"></path>
+      </svg>
+    </button>
+
+    <div
+      id="menu"
+      class="absolute top-full right-4 mt-2 hidden w-60 flex-col gap-1 rounded-2xl border-[3px] border-ink bg-white p-2 shadow-[5px_5px_0_#111] lg:static lg:mt-0 lg:flex lg:w-auto lg:flex-row lg:items-center lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
+    >
+      {
+        links.map((link) => (
+          <a
+            href={link.href}
+            class="rounded-full px-3 py-1.5 text-sm font-bold text-mute transition-colors hover:bg-lilac hover:text-ink aria-[current=page]:bg-gold aria-[current=page]:text-ink"
+            aria-current={isActive(link.href) ? "page" : undefined}
+          >
+            {link.text}
+          </a>
+        ))
+      }
+      <a
+        href="/#profile"
+        id="nav-profile"
+        class="btn btn-dark mt-1 min-h-0 justify-center py-1.5 text-sm lg:mt-0 lg:ml-2"
+      >
+        ✦ Your chart
+      </a>
+    </div>
+  </nav>
+</header>
+
+<script>
+  import { getProfile, firstName, profileSign, vs } from "../lib/cosmic";
+
+  const button = document.getElementById("menu-button")!;
+  const menu = document.getElementById("menu")!;
+  const setOpen = (open: boolean) => {
+    menu.classList.toggle("hidden", !open);
+    menu.classList.toggle("flex", open);
+    button.setAttribute("aria-expanded", String(open));
+    button.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  };
+  button.addEventListener("click", () => setOpen(menu.classList.contains("hidden")));
+
+  // Greet the visitor by name once they have set up their profile.
+  const pill = document.getElementById("nav-profile")!;
+  const paint = () => {
+    const p = getProfile();
+    pill.textContent = p ? `${vs(profileSign(p).glyph)} ${firstName(p) || "You"}` : "✦ Your chart";
+  };
+  paint();
+  window.addEventListener("cc-profile", paint);
+</script>

@@ -1,0 +1,182 @@
+// Shared browser helpers: the visitor's profile, seeded randomness, moon maths, numerology and compatibility.
+import { SIGNS, HOROSCOPE, sunSign, type Sign } from "../data/signs";
+import { ASPECTS, ELEMENT_PAIRS, MODALITY_PAIRS, modalityKey, PHASES } from "../data/extras";
+
+// ---------- Storage ----------
+export const store = {
+  get<T>(k: string): T | null {
+    try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; }
+  },
+  set(k: string, v: unknown) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
+  },
+  remove(k: string) {
+    try { localStorage.removeItem(k); } catch {}
+  },
+};
+
+export const dayKey = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const niceDate = (d = new Date()) => d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+export const vs = (g: string) => g + "\uFE0E"; // show symbols as text, not emoji
+
+// ---------- Profile ----------
+export interface Profile { name: string; birthday: string; time?: string }
+export const getProfile = () => store.get<Profile>("cc-profile");
+export const setProfile = (p: Profile) => { store.set("cc-profile", p); window.dispatchEvent(new Event("cc-profile")); };
+export const clearProfile = () => { store.remove("cc-profile"); window.dispatchEvent(new Event("cc-profile")); };
+export const firstName = (p: Profile | null) => (p?.name || "").trim().split(/\s+/)[0] || "";
+export const birthParts = (p: Profile) => p.birthday.split("-").map(Number) as [number, number, number];
+export const profileSign = (p: Profile) => { const [, m, d] = birthParts(p); return sunSign(m, d); };
+
+// ---------- Seeded randomness (stable per sign per day) ----------
+export const hash = (s: string) => {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+};
+export const seeded = (seed: string) => {
+  let a = hash(seed);
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+export const pick = <T,>(arr: T[], rnd: () => number = Math.random) => arr[Math.floor(rnd() * arr.length)];
+export const shuffle = <T,>(arr: T[]) => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+// ---------- Daily horoscope ----------
+export const horoscope = (sign: Sign, date = new Date()) => {
+  const rnd = seeded(`${sign.slug}-${dayKey(date)}`);
+  const stars = () => 2 + Math.floor(rnd() * 4); // 2 to 5
+  return {
+    opener: pick(HOROSCOPE.openers, rnd),
+    love: pick(HOROSCOPE.love, rnd),
+    work: pick(HOROSCOPE.work, rnd),
+    advice: pick(HOROSCOPE.advice, rnd),
+    mood: pick(HOROSCOPE.moods, rnd),
+    colour: pick(HOROSCOPE.colours, rnd),
+    number: 1 + Math.floor(rnd() * 99),
+    stars: { love: stars(), work: stars(), energy: stars() },
+  };
+};
+export const starRow = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
+
+// ---------- Moon ----------
+const SYNODIC = 29.530588853;
+const KNOWN_NEW_MOON = 2451550.26; // 6 Jan 2000, 18:14 UTC
+export const julian = (date: Date) => date.getTime() / 86400000 + 2440587.5;
+const rad = Math.PI / 180;
+const norm = (x: number) => ((x % 360) + 360) % 360;
+
+export const moonPhase = (date = new Date()) => {
+  const age = (((julian(date) - KNOWN_NEW_MOON) % SYNODIC) + SYNODIC) % SYNODIC;
+  const illumination = (1 - Math.cos((2 * Math.PI * age) / SYNODIC)) / 2;
+  const index = Math.floor((age / SYNODIC) * 8 + 0.5) % 8;
+  const day = 86400000;
+  const nextFull = new Date(date.getTime() + ((age < SYNODIC / 2 ? SYNODIC / 2 : SYNODIC * 1.5) - age) * day);
+  const nextNew = new Date(date.getTime() + (SYNODIC - age) * day);
+  return { age, illumination, index, phase: PHASES[index], nextFull, nextNew };
+};
+
+// Moon's ecliptic longitude (accurate to well under a degree), from the main lunar terms.
+export const moonLongitude = (date: Date) => {
+  const d = julian(date) - 2451545.0;
+  const L = 218.316 + 13.176396 * d;
+  const M = (134.963 + 13.064993 * d) * rad;
+  const Ms = (357.529 + 0.98560028 * d) * rad;
+  const D = (297.85 + 12.190749 * d) * rad;
+  const F = (93.272 + 13.22935 * d) * rad;
+  return norm(
+    L + 6.289 * Math.sin(M) + 1.274 * Math.sin(2 * D - M) + 0.658 * Math.sin(2 * D) + 0.214 * Math.sin(2 * M)
+      - 0.186 * Math.sin(Ms) - 0.114 * Math.sin(2 * F) - 0.059 * Math.sin(2 * D - 2 * M) - 0.057 * Math.sin(2 * D - Ms - M)
+      + 0.053 * Math.sin(2 * D + M) + 0.046 * Math.sin(2 * D - Ms) + 0.041 * Math.sin(M - Ms),
+  );
+};
+export const signAtLongitude = (lon: number) => SIGNS[Math.floor(norm(lon) / 30)];
+
+// The Moon sign at birth. Without a birth time we use midday and say so if it could be the next or previous sign.
+export const natalMoon = (p: Profile) => {
+  const [y, m, d] = birthParts(p);
+  const [hh, mm] = (p.time || "12:00").split(":").map(Number);
+  const at = new Date(y, m - 1, d, hh, mm); // local time on this device
+  const lon = moonLongitude(at);
+  const sign = signAtLongitude(lon);
+  let alt: Sign | null = null;
+  if (!p.time) {
+    const into = lon % 30;
+    if (into < 7) alt = signAtLongitude(lon - 30);
+    else if (into > 23) alt = signAtLongitude(lon + 30);
+  }
+  return { sign, alt };
+};
+
+// ---------- Numerology ----------
+const digits = (n: number) => String(n).split("").reduce((s, c) => s + Number(c), 0);
+export const reduceNum = (n: number, keepMaster = true): number => {
+  while (n > 9 && !(keepMaster && (n === 11 || n === 22 || n === 33))) n = digits(n);
+  return n;
+};
+export const lifePath = (y: number, m: number, d: number) => reduceNum(reduceNum(m) + reduceNum(d) + reduceNum(digits(y)));
+export const nameNumber = (name: string) => {
+  const sum = [...name.toUpperCase()].reduce((s, c) => {
+    const code = c.charCodeAt(0) - 64;
+    return code >= 1 && code <= 26 ? s + (((code - 1) % 9) + 1) : s;
+  }, 0);
+  return sum ? reduceNum(sum) : 0;
+};
+export const personalYear = (m: number, d: number, year = new Date().getFullYear()) => reduceNum(reduceNum(m) + reduceNum(d) + reduceNum(digits(year)), false);
+
+// ---------- Compatibility ----------
+export const compatibility = (a: Sign, b: Sign) => {
+  const i = SIGNS.indexOf(a), j = SIGNS.indexOf(b);
+  const steps = Math.min(Math.abs(i - j), 12 - Math.abs(i - j));
+  const aspect = ASPECTS[steps];
+  const rnd = seeded([a.slug, b.slug].sort().join("+"));
+  const wobble = () => Math.round((rnd() - 0.5) * 12);
+  const clamp = (n: number) => Math.max(35, Math.min(99, n));
+  const love = clamp(aspect.score + wobble());
+  const friendship = clamp(aspect.score + 4 + wobble());
+  const work = clamp(aspect.score + (a.modality === b.modality ? -4 : 3) + wobble());
+  return {
+    aspect,
+    overall: Math.round((love + friendship + work) / 3),
+    love, friendship, work,
+    elements: ELEMENT_PAIRS[[a.element, b.element].sort().join("+")],
+    modalities: MODALITY_PAIRS[modalityKey(a.modality, b.modality)],
+  };
+};
+
+// A moon drawn for a given age in days: the lit part in gold, the rest in deep indigo.
+export const SYNODIC_MONTH = SYNODIC;
+export const moonSVG = (age: number, size = 80, label = "") => {
+  const r = 40, c = 50;
+  const p = age / SYNODIC;
+  const k = Math.cos(2 * Math.PI * p); // 1 at new moon, -1 at full
+  const rx = Math.abs(k) * r;
+  const waxing = p < 0.5;
+  const outer = waxing ? 1 : 0;
+  const term = waxing ? (k > 0 ? 0 : 1) : k > 0 ? 1 : 0;
+  const lit = `M${c} ${c - r} A${r} ${r} 0 0 ${outer} ${c} ${c + r} A${rx} ${r} 0 0 ${term} ${c} ${c - r}Z`;
+  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>
+    <circle cx="${c}" cy="${c}" r="${r}" fill="#2a2155" stroke="#111" stroke-width="3"/>
+    <path d="${lit}" fill="#f3d28b"/>
+    <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#111" stroke-width="3"/>
+  </svg>`;
+};
+
+// Good morning / afternoon / evening.
+export const greeting = (d = new Date()) => {
+  const h = d.getHours();
+  return h < 5 ? "Hello, night owl" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+};

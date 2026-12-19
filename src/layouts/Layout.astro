@@ -1,0 +1,89 @@
+---
+import Nav from "@components/Nav.astro";
+import Footer from "@components/Footer.astro";
+import Starfield from "@components/Starfield.astro";
+import Analytics from "@vercel/analytics/astro";
+import "../styles/global.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+}
+
+const SITE = "Cosmic Corner";
+const {
+  title,
+  description = "Your own little corner of the cosmos: daily horoscopes, line-art tarot readings, moon phases, love compatibility, numerology and fortune cookies, all personalised to your birthday.",
+  image = "/og.png",
+} = Astro.props;
+const fullTitle = title ? `${title} - ${SITE}` : `${SITE} - Your personal horoscope, tarot & moon guide`;
+const canonicalURL = new URL(Astro.url.pathname, Astro.site).href;
+const ogImgUrl = new URL(image, Astro.site).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#15102e" />
+    <link rel="canonical" href={canonicalURL} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/favicon-32.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..700&family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <meta name="generator" content={Astro.generator} />
+    <title>{fullTitle}</title>
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:image" content={ogImgUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImgUrl} />
+  </head>
+  <body class="min-h-screen">
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-lg focus:bg-paper focus:px-4 focus:py-2 focus:text-ink"
+      >Skip to content</a
+    >
+    <Starfield />
+    <Nav />
+    <main id="main" class="relative z-[1]">
+      <slot />
+    </main>
+    <Footer />
+    <Analytics />
+
+    <script>
+      // Fade elements up as they scroll into view. Also used for content added later.
+      const io = new IntersectionObserver(
+        (entries) =>
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              e.target.classList.add("in");
+              io.unobserve(e.target);
+            }
+          }),
+        { threshold: 0.08, rootMargin: "0px 0px -30px 0px" },
+      );
+      const watch = () => document.querySelectorAll(".reveal:not(.in)").forEach((el) => io.observe(el));
+      watch();
+      new MutationObserver(watch).observe(document.getElementById("main")!, { childList: true, subtree: true });
+    </script>
+  </body>
+</html>

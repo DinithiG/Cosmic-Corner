@@ -1,0 +1,111 @@
+---
+import Layout from "@layouts/Layout.astro";
+import PageHeader from "@components/PageHeader.astro";
+---
+
+<Layout title="Moon calendar" description="Today's moon phase and moon sign, the full moon calendar for the month, and a small ritual for each phase.">
+  <PageHeader eyebrow="moon calendar" title={`Follow the <span class="gold-text italic">moon</span>`} intro="Where the moon is tonight, what sign it is passing through, and every phase this month." />
+
+  <div class="mx-auto max-w-[1180px] space-y-10 px-5">
+    <section id="moon-today" class="panel grid items-center gap-8 md:grid-cols-[auto_1fr]"></section>
+
+    <section class="panel">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <h2 id="cal-title" class="text-3xl md:text-4xl"></h2>
+        <div class="flex gap-2">
+          <button type="button" id="cal-prev" class="btn" aria-label="Previous month">←</button>
+          <button type="button" id="cal-now" class="btn">This month</button>
+          <button type="button" id="cal-next" class="btn" aria-label="Next month">→</button>
+        </div>
+      </div>
+      <div class="mt-6 grid grid-cols-7 gap-1.5 text-center text-xs font-extrabold text-mute sm:gap-3" aria-hidden="true">
+        <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+      </div>
+      <div id="cal" class="mt-2 grid grid-cols-7 gap-1.5 sm:gap-3"></div>
+      <p class="mt-4 text-xs text-mute">Moon signs are worked out for midday in your time zone. The moon changes sign every two to three days.</p>
+    </section>
+
+    <section>
+      <h2 class="mb-6 text-center text-4xl text-cream">The eight <span class="gold-text italic">phases</span></h2>
+      <div id="phases" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4"></div>
+    </section>
+  </div>
+</Layout>
+
+<script>
+  import { PHASES } from "../data/extras";
+  import { moonPhase, moonLongitude, signAtLongitude, moonSVG, natalMoon, getProfile, firstName, SYNODIC_MONTH, esc, vs } from "../lib/cosmic";
+
+  const $ = (id: string) => document.getElementById(id)!;
+  const fmt = (d: Date) => d.toLocaleDateString(undefined, { weekday: "short", month: "long", day: "numeric" });
+
+  // Today
+  const paintToday = () => {
+    const now = new Date();
+    const mp = moonPhase(now);
+    const sign = signAtLongitude(moonLongitude(now));
+    const p = getProfile();
+    const natal = p ? natalMoon(p) : null;
+    $("moon-today").innerHTML = `
+      <div class="mx-auto animate-float">${moonSVG(mp.age, 220, mp.phase.name)}</div>
+      <div>
+        <p class="kicker">Tonight · ${fmt(now)}</p>
+        <h2 class="mt-1 text-5xl">${mp.phase.name}</h2>
+        <p class="mt-2 font-semibold text-mute">${Math.round(mp.illumination * 100)}% illuminated · day ${Math.floor(mp.age) + 1} of ${SYNODIC_MONTH.toFixed(1)}</p>
+        <p class="mt-4 text-lg leading-relaxed">${mp.phase.text}</p>
+        <div class="mt-5 grid gap-3 sm:grid-cols-2">
+          <div class="tile bg-lilac"><p class="kicker">Moon in ${vs(sign.glyph)} ${sign.name}</p><p class="mt-1.5 text-sm leading-relaxed">${sign.moonToday}</p></div>
+          <div class="tile bg-butter"><p class="kicker">Tonight's ritual</p><p class="mt-1.5 text-sm leading-relaxed">${mp.phase.ritual}</p></div>
+        </div>
+        <p class="mt-4 text-sm font-semibold">Next full moon: ${fmt(mp.nextFull)} · Next new moon: ${fmt(mp.nextNew)}</p>
+        ${natal ? `<p class="mt-3 rounded-xl border-2 border-ink bg-blush p-3 text-sm"><strong>${esc(firstName(p) || "You")}, your moon is in ${natal.sign.name}${natal.alt ? ` (or ${natal.alt.name})` : ""}.</strong> ${natal.sign.moon}</p>` : `<p class="mt-3 text-sm"><a href="/#profile" class="font-bold underline">Add your birthday</a> to find your own moon sign.</p>`}
+      </div>`;
+  };
+
+  // Month calendar
+  let view = new Date();
+  view.setDate(1);
+  const paintCal = () => {
+    const y = view.getFullYear(), m = view.getMonth();
+    $("cal-title").textContent = view.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    const days = new Date(y, m + 1, 0).getDate();
+    const lead = (new Date(y, m, 1).getDay() + 6) % 7;
+    const today = new Date();
+    let html = "<span></span>".repeat(lead);
+    const q = SYNODIC_MONTH / 4;
+    for (let d = 1; d <= days; d++) {
+      const date = new Date(y, m, d, 12);
+      const mp = moonPhase(date);
+      const sign = signAtLongitude(moonLongitude(date));
+      const isToday = date.toDateString() === today.toDateString();
+      // Flag the day the exact new moon, first quarter, full moon or last quarter falls on.
+      const a0 = moonPhase(new Date(y, m, d)).age, a1 = moonPhase(new Date(y, m, d + 1)).age;
+      const crossed = a1 < a0 ? 0 : Math.floor(a1 / q) !== Math.floor(a0 / q) ? Math.floor(a1 / q) : -1;
+      const key = crossed >= 0 ? PHASES[crossed * 2].name : "";
+      html += `<div class="flex flex-col items-center rounded-xl border-2 ${isToday ? "border-ink bg-gold" : key ? "border-ink bg-white" : "border-ink/15 bg-white/60"} px-0.5 py-1.5 sm:py-2.5" title="${mp.phase.name}, moon in ${sign.name}">
+        <span class="text-xs font-extrabold">${d}</span>
+        <span class="my-1 block w-7 sm:w-10">${moonSVG(mp.age, 40)}</span>
+        <span class="text-[0.65rem] font-bold sm:text-xs" aria-label="Moon in ${sign.name}">${vs(sign.glyph)}</span>
+        ${key ? `<span class="mt-0.5 hidden text-[0.6rem] leading-tight font-extrabold text-rose sm:block">${key}</span>` : ""}
+      </div>`;
+    }
+    $("cal").innerHTML = html;
+    $("cal").querySelectorAll("svg").forEach((s) => { s.setAttribute("width", "100%"); s.removeAttribute("height"); });
+  };
+  $("cal-prev").addEventListener("click", () => { view.setMonth(view.getMonth() - 1); paintCal(); });
+  $("cal-next").addEventListener("click", () => { view.setMonth(view.getMonth() + 1); paintCal(); });
+  $("cal-now").addEventListener("click", () => { view = new Date(); view.setDate(1); paintCal(); });
+
+  // Phase guide
+  $("phases").innerHTML = PHASES.map((ph, i) => `
+    <div class="reveal tile p-5" style="--d:${(i % 4) * 60}ms">
+      ${moonSVG((i * SYNODIC_MONTH) / 8 + 0.01, 64)}
+      <h3 class="mt-3 text-xl">${ph.name}</h3>
+      <p class="mt-1 text-sm leading-relaxed">${ph.text}</p>
+      <p class="mt-2 text-sm"><strong>Ritual:</strong> ${ph.ritual}</p>
+    </div>`).join("");
+
+  paintToday();
+  paintCal();
+  window.addEventListener("cc-profile", paintToday);
+</script>

@@ -74,3 +74,19 @@ export const PHASES: { name: string; glyph: string; text: string; ritual: string
   { name: "Last Quarter", glyph: "🌗", text: "Another turning point. Let go of what is not working.", ritual: "Clear out one habit, object or worry." },
   { name: "Waning Crescent", glyph: "🌘", text: "The quietest phase. Rest, reflect and recharge before the next new moon.", ritual: "Go to bed early and let your mind rest." },
 ];
+
+// What each rising sign (ascendant) says about first impressions.
+export const RISING: Record<string, string> = {
+  aries: "You walk in like you already know where you're going. People read you as bold, quick and refreshingly direct.",
+  taurus: "You give off calm. People see someone steady, warm and grounded, who is good company and slow to rattle.",
+  gemini: "You arrive talking, curious about everything. People read you as bright, witty and easy to get to know.",
+  cancer: "You come across as kind and quietly protective. People feel looked after around you before they know why.",
+  leo: "You light up a room without trying. People notice your warmth, your style and your generous laugh.",
+  virgo: "You seem composed and thoughtful. People trust you on sight to notice the details and get things right.",
+  libra: "You meet the world with charm. People see someone gracious, stylish and genuinely pleasant to be around.",
+  scorpio: "You have a magnetic, private air. People sense depth in you and want to know what you're thinking.",
+  sagittarius: "You come across as open, funny and up for anything. People feel lighter after talking to you.",
+  capricorn: "You look capable and a little serious at first. People assume you have it handled, and you usually do.",
+  aquarius: "You seem friendly but one of a kind. People notice your original take on things straight away.",
+  pisces: "You come across as gentle and dreamy. People find you easy to open up to and hard to forget.",
+};

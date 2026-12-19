@@ -1,14 +1,15 @@
 ---
-// Name, birthday and optional birth time. Saved in this browser only and shared by every page.
+// Name, birthday and optional birth time and birthplace. Saved in this browser only and shared by every page.
 interface Props {
   id?: string;
   compact?: boolean;
 }
 const { id = "profile-form", compact = false } = Astro.props;
+import { CITIES } from "../data/cities";
 ---
 
 <form id={id} class="profile-form grid gap-3" data-compact={compact ? "1" : undefined}>
-  <div class={`grid gap-3 ${compact ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+  <div class={`grid gap-3 ${compact ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-2"}`}>
     <label class="grid gap-1 text-sm font-bold">
       Your first name
       <input name="name" class="field" autocomplete="given-name" maxlength="40" placeholder="e.g. Luna" required />
@@ -17,11 +18,17 @@ const { id = "profile-form", compact = false } = Astro.props;
       Birthday
       <input name="birthday" type="date" class="field" min="1900-01-01" required />
     </label>
-    <label class={`grid gap-1 text-sm font-bold ${compact ? "" : "sm:col-span-2"}`}>
-      <span>Birth time <span class="font-semibold text-mute">(optional, for your moon sign)</span></span>
+    <label class="grid gap-1 text-sm font-bold">
+      <span>Birth time <span class="font-semibold text-mute">(optional)</span></span>
       <input name="time" type="time" class="field" />
     </label>
+    <label class="grid gap-1 text-sm font-bold">
+      <span>Birthplace <span class="font-semibold text-mute">(optional)</span></span>
+      <input name="place" class="field" list={`${id}-cities`} autocomplete="off" placeholder="Start typing a city" />
+      <datalist id={`${id}-cities`}>{CITIES.map((c) => <option value={c.name} />)}</datalist>
+    </label>
   </div>
+  <p class="place-hint -mt-1 text-xs font-semibold text-mute">Add your birth time and city for an exact moon sign and your rising sign. Not listed? Pick the nearest big city.</p>
   <div class="flex flex-wrap items-center gap-3">
     <button type="submit" class="btn btn-dark">Reveal my chart ✦</button>
     <button type="button" class="profile-clear text-sm font-bold text-mute underline hover:text-ink" hidden>Forget me</button>
@@ -31,6 +38,7 @@ const { id = "profile-form", compact = false } = Astro.props;
 
 <script>
   import { getProfile, setProfile, clearProfile } from "../lib/cosmic";
+  import { findCity } from "../data/cities";
 
   document.querySelectorAll<HTMLFormElement>("form.profile-form").forEach((form) => {
     const el = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
@@ -42,6 +50,7 @@ const { id = "profile-form", compact = false } = Astro.props;
       el("name").value = p?.name || "";
       el("birthday").value = p?.birthday || "";
       el("time").value = p?.time || "";
+      el("place").value = p?.place || "";
       clear.hidden = !p;
     };
     fill();
@@ -49,8 +58,16 @@ const { id = "profile-form", compact = false } = Astro.props;
 
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      setProfile({ name: el("name").value.trim(), birthday: el("birthday").value, time: el("time").value || undefined });
+      const place = el("place").value.trim();
+      const city = findCity(place);
+      if (place && !city) {
+        el("place").setCustomValidity("Please choose a city from the list, or the nearest big city.");
+        el("place").reportValidity();
+        return;
+      }
+      setProfile({ name: el("name").value.trim(), birthday: el("birthday").value, time: el("time").value || undefined, place: city?.name });
     });
+    el("place").addEventListener("input", () => el("place").setCustomValidity(""));
     clear.addEventListener("click", () => clearProfile());
   });
 </script>

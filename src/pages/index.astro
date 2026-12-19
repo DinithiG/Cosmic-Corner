@@ -68,7 +68,7 @@ const tools = [
           </div>
           <button type="button" id="edit-profile" class="btn">Edit my details</button>
         </div>
-        <div id="chart-tiles" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"></div>
+        <div id="chart-tiles" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-6 lg:*:col-span-2 lg:[&>*:nth-child(n+4)]:col-span-3"></div>
         <div id="edit-box" class="mt-6 rounded-2xl border-2 border-dashed border-ink/40 p-5" hidden>
           <ProfileForm id="edit-form" compact />
         </div>
@@ -133,10 +133,10 @@ const tools = [
 
 <script>
   import {
-    getProfile, firstName, birthParts, profileSign, natalMoon, lifePath, personalYear,
+    getProfile, firstName, birthParts, profileSign, natalMoon, risingSign, lifePath, personalYear,
     horoscope, starRow, moonPhase, moonLongitude, signAtLongitude, moonSVG, greeting, niceDate, store, dayKey, esc, vs,
   } from "../lib/cosmic";
-  import { NUMBERS, PERSONAL_YEAR } from "../data/extras";
+  import { NUMBERS, PERSONAL_YEAR, RISING } from "../data/extras";
   import { DECK } from "../data/tarot";
   import { cardImg } from "../lib/tarot-art";
 
@@ -169,12 +169,13 @@ const tools = [
     const [y, m, d] = birthParts(p);
     const sun = profileSign(p);
     const moon = natalMoon(p);
+    const rising = risingSign(p);
     const lp = lifePath(y, m, d);
     const py = personalYear(m, d);
 
     $("hero-eyebrow").textContent = `✦ ${niceDate()}`;
     $("hero-title").innerHTML = `${greeting()}, <span class="gold-text italic">${name}</span>`;
-    $("hero-sub").textContent = `${sun.name} sun, ${moon.sign.name} moon, life path ${lp}. Here is what the sky has in store for you today.`;
+    $("hero-sub").textContent = `${sun.name} sun, ${moon.sign.name} moon${rising ? `, ${rising.name} rising` : ""}, life path ${lp}. Here is what the sky has in store for you today.`;
     $("hero-cta").textContent = "See my chart ✦";
 
     $("chart-title").textContent = `${name}'s cosmic snapshot`;
@@ -183,11 +184,19 @@ const tools = [
       tile(
         "Moon sign",
         `${vs(moon.sign.glyph)} ${moon.sign.name}`,
-        moon.alt ? `or ${moon.alt.name}, add your birth time` : p.time ? "from your birth time" : "at midday",
+        moon.alt ? `or ${moon.alt.name}, add your birth time` : p.time ? (p.place ? `born in ${p.place.split(",")[0]}` : "from your birth time") : "at midday",
         moon.sign.moon,
         "/moon",
         moon.sign.tint,
       ),
+      rising
+        ? tile("Rising sign", `${vs(rising.glyph)} ${rising.name}`, "how others see you", RISING[rising.slug], `/horoscopes/${rising.slug}`, rising.tint)
+        : `<button type="button" class="tile tile-hover add-rising block border-dashed bg-white text-left">
+            <p class="kicker">Rising sign</p>
+            <p class="mt-1 font-display text-3xl font-bold">? ✦</p>
+            <p class="text-sm font-semibold text-mute">add birth time + city</p>
+            <p class="mt-2 text-sm leading-relaxed">Your rising sign is the first impression you make. It needs the time and place you were born.</p>
+          </button>`,
       tile("Life path", String(lp), NUMBERS[lp].title, NUMBERS[lp].text, "/numbers", "bg-mint"),
       tile(`Personal year ${new Date().getFullYear()}`, String(py), "your year's theme", PERSONAL_YEAR[py], "/numbers", "bg-butter"),
     ].join("");
@@ -270,4 +279,12 @@ const tools = [
     if (getProfile()) document.getElementById("profile")!.scrollIntoView({ behavior: "smooth", block: "start" });
   });
   $("edit-profile").addEventListener("click", () => ($("edit-box").hidden = !$("edit-box").hidden));
+  $("chart-tiles").addEventListener("click", (e) => {
+    if (!(e.target as HTMLElement).closest(".add-rising")) return;
+    $("edit-box").hidden = false;
+    const time = $("edit-box").querySelector<HTMLInputElement>('input[name="time"]')!;
+    const field = time.value ? $("edit-box").querySelector<HTMLInputElement>('input[name="place"]')! : time;
+    field.scrollIntoView({ behavior: "smooth", block: "center" });
+    field.focus({ preventScroll: true });
+  });
 </script>

@@ -1,6 +1,7 @@
 // Shared browser helpers: the visitor's profile, seeded randomness, moon maths, numerology and compatibility.
 import { SIGNS, HOROSCOPE, sunSign, type Sign } from "../data/signs";
 import { ASPECTS, ELEMENT_PAIRS, MODALITY_PAIRS, modalityKey, PHASES } from "../data/extras";
+import { findCity } from "../data/cities";
 
 // ---------- Storage ----------
 export const store = {
@@ -22,7 +23,7 @@ export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "
 export const vs = (g: string) => g + "\uFE0E"; // show symbols as text, not emoji
 
 // ---------- Profile ----------
-export interface Profile { name: string; birthday: string; time?: string }
+export interface Profile { name: string; birthday: string; time?: string; place?: string }
 export const getProfile = () => store.get<Profile>("cc-profile");
 export const setProfile = (p: Profile) => { store.set("cc-profile", p); window.dispatchEvent(new Event("cc-profile")); };
 export const clearProfile = () => { store.remove("cc-profile"); window.dispatchEvent(new Event("cc-profile")); };
@@ -105,12 +106,31 @@ export const moonLongitude = (date: Date) => {
 };
 export const signAtLongitude = (lon: number) => SIGNS[Math.floor(norm(lon) / 30)];
 
-// The Moon sign at birth. Without a birth time we use midday and say so if it could be the next or previous sign.
-export const natalMoon = (p: Profile) => {
+// Offset (minutes) of an IANA time zone from UTC at a given moment, using the browser's own zone data.
+const tzOffset = (tz: string, at: Date) => {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      .formatToParts(at).map((x) => [x.type, x.value]),
+  );
+  const asUTC = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour % 24, +parts.minute);
+  return (asUTC - at.getTime()) / 60000;
+};
+
+// The moment of birth. With a birthplace we use that city's clock (daylight saving included); otherwise this device's.
+export const birthMoment = (p: Profile) => {
   const [y, m, d] = birthParts(p);
   const [hh, mm] = (p.time || "12:00").split(":").map(Number);
-  const at = new Date(y, m - 1, d, hh, mm); // local time on this device
-  const lon = moonLongitude(at);
+  const city = findCity(p.place);
+  if (!city) return new Date(y, m - 1, d, hh, mm);
+  const guess = Date.UTC(y, m - 1, d, hh, mm);
+  let t = guess - tzOffset(city.tz, new Date(guess)) * 60000;
+  t = guess - tzOffset(city.tz, new Date(t)) * 60000; // second pass settles daylight-saving edges
+  return new Date(t);
+};
+
+// The Moon sign at birth. Without a birth time we use midday and say so if it could be the next or previous sign.
+export const natalMoon = (p: Profile) => {
+  const lon = moonLongitude(birthMoment(p));
   const sign = signAtLongitude(lon);
   let alt: Sign | null = null;
   if (!p.time) {
@@ -119,6 +139,19 @@ export const natalMoon = (p: Profile) => {
     else if (into > 23) alt = signAtLongitude(lon + 30);
   }
   return { sign, alt };
+};
+
+// The rising sign (ascendant) needs both a birth time and a birthplace.
+export const risingSign = (p: Profile) => {
+  const city = findCity(p.place);
+  if (!city || !p.time) return null;
+  const jd = julian(birthMoment(p));
+  const T = (jd - 2451545.0) / 36525;
+  const gmst = 280.46061837 + 360.98564736629 * (jd - 2451545.0) + 0.000387933 * T * T;
+  const ramc = norm(gmst + city.lon) * rad;
+  const eps = 23.4393 * rad;
+  const asc = Math.atan2(Math.cos(ramc), -(Math.sin(ramc) * Math.cos(eps) + Math.tan(city.lat * rad) * Math.sin(eps))) / rad;
+  return signAtLongitude(asc);
 };
 
 // ---------- Numerology ----------

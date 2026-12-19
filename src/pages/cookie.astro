@@ -2,199 +2,301 @@
 import Layout from "@layouts/Layout.astro";
 import PageHeader from "@components/PageHeader.astro";
 import { FLAVOURS } from "../data/fortunes";
-const flavours = [{ key: "mix", label: "Surprise me", emoji: "✨" }, ...FLAVOURS.map(({ key, label, emoji }) => ({ key, label, emoji }))];
+const flavours = [{ key: "mix", label: "Surprise me" }, ...FLAVOURS.map(({ key, label }) => ({ key, label }))];
+
+// Each flavour gets its own colour and a tiny hand-drawn icon instead of an emoji.
+const TINTS: Record<string, string> = { mix: "#ffe27a", wisdom: "#c9f2dc", career: "#cfe6ff", love: "#ffc7df", adventure: "#ffe0b5", tech: "#e2d8ff", silly: "#ffd886" };
+const S = 'stroke="#111" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
+const ICONS: Record<string, string> = {
+  mix: `<svg viewBox="0 0 24 24"><path d="M12 2.5l2.4 7.1 7.1 2.4-7.1 2.4-2.4 7.1-2.4-7.1-7.1-2.4 7.1-2.4z" fill="#ff6fb1" ${S}/><circle cx="19" cy="5" r="1.6" fill="#fff" ${S}/></svg>`,
+  wisdom: `<svg viewBox="0 0 24 24"><path d="M12 5c2.6 2.6 2.6 8 0 11-2.6-3-2.6-8.4 0-11z" fill="#ffc7df" ${S}/><path d="M12 16c-3.4-.2-6.6-2.6-7.6-6.4 3.6.2 6.4 2.6 7.6 6.4zM12 16c3.4-.2 6.6-2.6 7.6-6.4-3.6.2-6.4 2.6-7.6 6.4z" fill="#fff" ${S}/><path d="M5 19.5h14" ${S} fill="none"/></svg>`,
+  career: `<svg viewBox="0 0 24 24"><rect x="3.5" y="8" width="17" height="11.5" rx="2.5" fill="#ffd886" ${S}/><path d="M9 8V6.2c0-.9.7-1.6 1.6-1.6h2.8c.9 0 1.6.7 1.6 1.6V8M3.5 12.5h17" fill="none" ${S}/><rect x="10.5" y="11" width="3" height="3" rx=".8" fill="#fff" ${S}/></svg>`,
+  love: `<svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z" fill="#ff6fb1" ${S}/><path d="M7.8 9.4c.3-1 1-1.6 2-1.8" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  adventure: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="#fff" ${S}/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="#ff6fb1" ${S}/><circle cx="12" cy="12" r="1" fill="#111"/></svg>`,
+  tech: `<svg viewBox="0 0 24 24"><rect x="4.5" y="5.5" width="15" height="10" rx="1.8" fill="#cfe6ff" ${S}/><path d="M2.5 18.5h19l-1.4-3H3.9z" fill="#fff" ${S}/><path d="M9 9.5l-1.6 1.5L9 12.5M15 9.5l1.6 1.5-1.6 1.5" fill="none" ${S}/></svg>`,
+  silly: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="#f2a84a" ${S}/><circle cx="9" cy="10" r="1.1" fill="#111"/><circle cx="15" cy="10" r="1.1" fill="#111"/><path d="M8.5 13.8c1.8 2 5.2 2 7 0" fill="none" ${S}/><circle cx="7" cy="15.5" r=".8" fill="#7a3f0e"/><circle cx="17" cy="7" r=".8" fill="#7a3f0e"/></svg>`,
+};
 ---
 
 <Layout title="Fortune cookie" description="Pick a flavour, crack open a fortune cookie and get a fortune, lucky numbers and a tiny quest for today.">
   <PageHeader eyebrow="fortune cookie" title={`Crack a <span class="gold-text italic">cookie</span>`} intro="Pick a flavour, then tap the cookie to crack it open." />
 
   <section class="mx-auto max-w-2xl px-5 text-center">
-    <div class="mb-8 flex flex-wrap justify-center gap-2" role="radiogroup" aria-label="Cookie flavour">
+    <div class="mb-10 flex flex-wrap justify-center gap-3" role="radiogroup" aria-label="Cookie flavour">
       {
         flavours.map((f, i) => (
-          <button type="button" role="radio" aria-checked={i === 0 ? "true" : "false"} data-flavour={f.key} class="flavour">
-            <span aria-hidden="true">{f.emoji}</span> {f.label}
+          <button type="button" role="radio" aria-checked={i === 0 ? "true" : "false"} data-flavour={f.key} class="flavour" style={`--tint:${TINTS[f.key]}`}>
+            <span class="flavour-icon" aria-hidden="true" set:html={ICONS[f.key]} />
+            {f.label}
           </button>
         ))
       }
     </div>
-      <div class="cookie-stage">
-        <button type="button" id="cookie-btn" class="cookie2" aria-label="Crack the fortune cookie">
-          <svg viewBox="0 0 240 170" aria-hidden="true">
+
+    <div id="holo" class="holo mx-auto max-w-[520px]">
+      <div class="holo-inner">
+        <span class="holo-foil" aria-hidden="true"></span>
+        <span class="holo-sheen" aria-hidden="true"></span>
+        <svg class="holo-deco" viewBox="0 0 520 60" aria-hidden="true">
+          <path d="M20 30h150M350 30h150" stroke="#111" stroke-opacity=".25" stroke-width="1.2" stroke-dasharray="2 5" />
+          <path d="M260 14l3.5 12 12 3.5-12 3.5-3.5 12-3.5-12-12-3.5 12-3.5z" fill="#ffd970" stroke="#111" stroke-width="1.2" />
+          <path d="M222 30l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#ff6fb1" stroke="#111" stroke-width="1" />
+          <path d="M298 30l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#a78bfa" stroke="#111" stroke-width="1" />
+          <text x="20" y="22" font-size="9" font-weight="800" letter-spacing="2.5" fill="#111" fill-opacity=".55">NO. <tspan id="cookie-no">001</tspan></text>
+          <text x="500" y="22" text-anchor="end" font-size="9" font-weight="800" letter-spacing="2.5" fill="#111" fill-opacity=".55">COSMIC CORNER</text>
+        </svg>
+
+        <button type="button" id="cookie-btn" class="cookie3" aria-label="Crack the fortune cookie">
+          <span class="cookie-glow" aria-hidden="true"></span>
+          <svg viewBox="0 0 260 200" aria-hidden="true">
             <defs>
-              <linearGradient id="dough" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#ffd98a" />
-                <stop offset="100%" stop-color="#e9a64b" />
+              <radialGradient id="ck-dough" cx="38%" cy="28%" r="80%">
+                <stop offset="0%" stop-color="#fff4cf" />
+                <stop offset="28%" stop-color="#ffd886" />
+                <stop offset="62%" stop-color="#f2a84a" />
+                <stop offset="100%" stop-color="#c3741f" />
+              </radialGradient>
+              <linearGradient id="ck-gold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fff7cf" />
+                <stop offset="25%" stop-color="#f6c945" />
+                <stop offset="50%" stop-color="#a8721a" />
+                <stop offset="72%" stop-color="#ffe68e" />
+                <stop offset="100%" stop-color="#b8862b" />
               </linearGradient>
+              <linearGradient id="ck-slip" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="100%" stop-color="#fff3d6" />
+              </linearGradient>
+              <radialGradient id="ck-shadow">
+                <stop offset="0%" stop-color="#d0287a" stop-opacity=".35" />
+                <stop offset="100%" stop-color="#d0287a" stop-opacity="0" />
+              </radialGradient>
             </defs>
-            <g class="ck2-paper">
-              <rect x="48" y="96" width="144" height="20" rx="3" fill="#fff" stroke="#111" stroke-width="3" />
-              <text x="120" y="110" text-anchor="middle" font-size="9" font-weight="800" fill="#e8418f">✦ ✦ ✦</text>
+            <ellipse class="ck-shadow" cx="130" cy="176" rx="92" ry="13" fill="url(#ck-shadow)" />
+            <g class="ck-slip">
+              <rect x="52" y="104" width="156" height="24" rx="4" fill="url(#ck-slip)" stroke="#111" stroke-width="2.5" />
+              <path d="M60 110h140" stroke="#ff6fb1" stroke-width="1" stroke-dasharray="1 4" />
+              <text x="130" y="121" text-anchor="middle" font-size="8.5" font-weight="800" letter-spacing="2" fill="#d0287a">✦ YOUR FORTUNE ✦</text>
             </g>
-            <g class="ck2-half ck2-left">
-              <path d="M120 45 C70 45 34 81 41 124 C48 146 84 146 120 117 Z" fill="url(#dough)" stroke="#111" stroke-width="4" stroke-linejoin="round" />
-              <path d="M56 122 C72 108 98 106 120 117" fill="none" stroke="#b36b1f" stroke-width="3" stroke-linecap="round" />
-              <ellipse cx="78" cy="78" rx="12" ry="6" fill="#fff" opacity=".55" transform="rotate(-30 78 78)" />
+            <g class="ck-half ck-left">
+              <path d="M130 50 C76 50 36 88 44 134 C52 158 92 158 130 126 Z" fill="url(#ck-dough)" stroke="#111" stroke-width="3.5" stroke-linejoin="round" />
+              <path d="M60 132 C78 116 106 114 130 126" fill="none" stroke="url(#ck-gold)" stroke-width="5" stroke-linecap="round" />
+              <path d="M60 132 C78 116 106 114 130 126" fill="none" stroke="#111" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".55" />
+              <ellipse cx="84" cy="80" rx="17" ry="7" fill="#fff" opacity=".75" transform="rotate(-32 84 80)" />
+              <circle cx="104" cy="66" r="3" fill="#fff" opacity=".9" />
+              <path d="M58 112 C56 98 62 86 72 78" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".45" />
             </g>
-            <g class="ck2-half ck2-right">
-              <path d="M120 45 C170 45 206 81 199 124 C192 146 156 146 120 117 Z" fill="url(#dough)" stroke="#111" stroke-width="4" stroke-linejoin="round" />
-              <path d="M184 122 C168 108 142 106 120 117" fill="none" stroke="#b36b1f" stroke-width="3" stroke-linecap="round" />
+            <g class="ck-half ck-right">
+              <path d="M130 50 C184 50 224 88 216 134 C208 158 168 158 130 126 Z" fill="url(#ck-dough)" stroke="#111" stroke-width="3.5" stroke-linejoin="round" />
+              <path d="M200 132 C182 116 154 114 130 126" fill="none" stroke="url(#ck-gold)" stroke-width="5" stroke-linecap="round" />
+              <path d="M200 132 C182 116 154 114 130 126" fill="none" stroke="#111" stroke-width="1.2" stroke-linecap="round" stroke-opacity=".55" />
+              <path d="M168 62 C186 70 200 84 204 100" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".35" />
             </g>
           </svg>
-          {Array.from({ length: 8 }, (_, i) => <span class="spark" style={`--a:${i * 45}deg`} aria-hidden="true">✦</span>)}
+          {Array.from({ length: 10 }, (_, i) => (
+            <span class="spark" style={`--a:${i * 36}deg;--d:${80 + (i % 3) * 18}px`} aria-hidden="true">
+              <svg viewBox="0 0 20 20"><path d="M10 0l2.6 7.4L20 10l-7.4 2.6L10 20l-2.6-7.4L0 10l7.4-2.6z" /></svg>
+            </span>
+          ))}
+          {Array.from({ length: 8 }, (_, i) => <span class="crumb" style={`--a:${i * 45 + 20}deg;--d:${50 + (i % 2) * 22}px`} aria-hidden="true" />)}
         </button>
-        <p id="cookie-hint" class="mt-6 font-extrabold text-ink">Tap to crack it open</p>
-      </div>
+        <p id="cookie-hint" class="cookie-hint">Tap to crack it open</p>
 
-      <div id="fortune-card" class="fortune-card mx-auto mt-6 max-w-lg text-left" hidden>
-        <p id="fortune-for" class="eyebrow !bg-white">Your fortune</p>
-        <p id="fortune" class="mt-3 text-2xl leading-snug font-black text-ink" aria-live="polite"></p>
-        <div id="cookie-extra" class="mt-4 space-y-4">
-          <p id="lucky" class="font-mono text-sm font-bold text-violet"></p>
-          <dl id="lucky-more" class="flex flex-wrap gap-x-6 gap-y-1 text-sm"></dl>
-          <div class="tile bg-white p-4">
-            <p class="text-xs font-extrabold tracking-[0.08em] text-rose uppercase">Today's tiny quest</p>
+        <div id="fortune-card" class="fortune-reveal" hidden>
+          <div class="chrome-rule" aria-hidden="true"></div>
+          <p id="fortune-for" class="fortune-for">Your fortune</p>
+          <p id="fortune" class="fortune-text" aria-live="polite"></p>
+          <div id="lucky" class="lucky-balls" aria-label="Lucky numbers"></div>
+          <dl id="lucky-more" class="lucky-more"></dl>
+          <div class="quest-glass">
+            <p class="quest-kicker">✦ Today's tiny quest</p>
             <p id="quest" class="mt-1 font-semibold text-ink"></p>
           </div>
         </div>
       </div>
-      <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
-        <button type="button" id="cookie-again" class="btn btn-dark hidden">Another cookie</button>
-        <button type="button" id="cookie-copy" class="btn hidden">Copy fortune</button>
-      </div>
-      <p id="cookie-count" class="mt-4 text-xs text-star"></p>
+    </div>
+
+    <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+      <button type="button" id="cookie-again" class="btn btn-dark hidden">Another cookie</button>
+      <button type="button" id="cookie-copy" class="btn hidden">Copy fortune</button>
+    </div>
+    <p id="cookie-count" class="mt-4 text-xs text-star"></p>
   </section>
 </Layout>
 
 <style is:global>
-  /* ---------- Cookie flavours ---------- */
+  /* ---------- Flavour buttons: each one gets its own colour and mini illustration ---------- */
   .flavour {
-    border-radius: 999px;
-    border: 2.5px solid #111;
-    padding: 6px 14px;
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: #111;
+    display: inline-flex; align-items: center; gap: 8px;
+    border-radius: 999px; border: 2.5px solid #111;
+    padding: 5px 16px 5px 6px;
+    font-size: 0.88rem; font-weight: 800; color: #111;
     background: #fff;
-    box-shadow: 2px 2px 0 #111;
-    cursor: pointer;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
-  }
-  .flavour:hover {
-    transform: translate(-1px, -1px);
     box-shadow: 3px 3px 0 #111;
-  }
-  .flavour[aria-checked="true"] {
-    background: var(--color-butter);
-    font-weight: 800;
-  }
-  .flavour:focus-visible {
-    outline: 2px solid var(--color-cyan);
-    outline-offset: 2px;
-  }
-
-  /* ---------- Fortune cookie ---------- */
-  .cookie-stage {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin: 0 auto;
-    padding: 18px 0 8px;
-    max-width: 420px;
-    border: 3px solid #111;
-    border-radius: 18px;
-    background: #fff;
-    box-shadow: 6px 6px 0 #111;
-  }
-  .cookie2 {
-    position: relative;
-    width: 240px;
-    height: 170px;
     cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s ease;
+  }
+  .flavour-icon {
+    display: grid; place-items: center; width: 30px; height: 30px;
+    border-radius: 999px; border: 2px solid #111; background: var(--tint);
+  }
+  .flavour-icon svg { width: 20px; height: 20px; }
+  .flavour:hover { transform: translate(-1px, -2px) rotate(-1.5deg); box-shadow: 4px 5px 0 #111; }
+  .flavour:nth-child(even):hover { transform: translate(-1px, -2px) rotate(1.5deg); }
+  .flavour[aria-checked="true"] {
+    background: linear-gradient(120deg, #ffe3f1, var(--tint) 45%, #fff6d8);
+    box-shadow: 3px 3px 0 #111, 0 8px 22px -6px var(--tint);
+  }
+  .flavour[aria-checked="true"] .flavour-icon { animation: wobble 2.4s ease-in-out infinite; }
+  .flavour:focus-visible { outline: 3px solid #a78bfa; outline-offset: 3px; }
+
+  /* ---------- Holographic card ---------- */
+  .holo {
+    --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 30%;
+    position: relative;
+    padding: 3px;
     border-radius: 24px;
+    background: linear-gradient(135deg, #ffffff 0%, #b9b8cc 18%, #ffffff 34%, #8f8ea8 52%, #ffffff 68%, #cfcde0 84%, #ffffff 100%);
+    box-shadow:
+      0 0 0 2.5px #111,
+      0 34px 60px -24px rgba(208, 40, 122, 0.45),
+      0 20px 50px -18px rgba(109, 63, 216, 0.4),
+      0 8px 24px -12px rgba(245, 179, 1, 0.35);
+    transform: perspective(1000px) rotateX(var(--rx)) rotateY(var(--ry));
+    transition: transform 0.35s ease;
   }
-  .cookie2 svg {
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    animation: bob 3s ease-in-out infinite;
+  .holo.tilting { transition: transform 0.08s linear; }
+  .holo-inner {
+    position: relative; overflow: hidden; isolation: isolate;
+    border-radius: 21px;
+    padding: 16px 26px 30px;
+    background:
+      radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 55%),
+      linear-gradient(125deg, #ffe0f0 0%, #e7dcff 24%, #d4efff 48%, #dcfaea 68%, #fff0cc 86%, #ffe0f0 100%);
   }
-  .cookie2:focus-visible {
-    outline: 3px solid #ff6fb1;
-    outline-offset: 4px;
+  .holo-foil {
+    position: absolute; inset: -40%; z-index: -1; pointer-events: none;
+    background: repeating-linear-gradient(115deg,
+      rgba(255, 111, 177, 0.22) 0px, rgba(167, 139, 250, 0.22) 24px, rgba(96, 165, 250, 0.2) 48px,
+      rgba(74, 222, 128, 0.18) 72px, rgba(250, 204, 21, 0.2) 96px, rgba(255, 111, 177, 0.22) 120px);
+    mix-blend-mode: multiply;
+    opacity: 0.55;
+    transform: translate(calc((var(--mx) - 50%) * 0.3), calc((var(--my) - 50%) * 0.3));
   }
-  .cookie2:not(.cracked):hover svg {
-    animation: wiggle 0.5s ease;
+  .holo-sheen {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    background: radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 38%);
+    mix-blend-mode: soft-light;
   }
-  .cookie2.shake svg {
-    animation: shake 0.55s ease;
+  .holo-deco { display: block; width: 100%; height: auto; margin-bottom: 2px; }
+
+  /* ---------- The cookie ---------- */
+  .cookie3 {
+    position: relative; display: block; margin: 0 auto;
+    width: min(300px, 80vw); aspect-ratio: 260 / 200;
+    cursor: pointer; border-radius: 28px;
   }
-  .ck2-half,
-  .ck2-paper {
-    transform-box: view-box;
-    transition: transform 0.6s cubic-bezier(0.3, 1.5, 0.5, 1);
+  .cookie3 > svg { position: relative; width: 100%; height: 100%; overflow: visible; animation: hover-float 3.4s ease-in-out infinite; }
+  .cookie3:focus-visible { outline: 3px solid #ff6fb1; outline-offset: 4px; }
+  .cookie3:not(.cracked):hover > svg { animation: wiggle 0.5s ease; }
+  .cookie3.shake > svg { animation: shake 0.55s ease; }
+  .cookie-glow {
+    position: absolute; left: 50%; top: 52%; width: 70%; aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 233, 150, 0.95) 0%, rgba(255, 175, 215, 0.55) 40%, rgba(255, 255, 255, 0) 70%);
+    transform: translate(-50%, -50%) scale(0.2); opacity: 0;
+    transition: transform 0.7s cubic-bezier(0.2, 0.9, 0.2, 1), opacity 0.5s ease;
   }
-  .ck2-left { transform-origin: 120px 117px; }
-  .ck2-right { transform-origin: 120px 117px; }
-  .ck2-paper {
-    transform-origin: 120px 106px;
-    transform: scaleX(0.12);
+  .cookie3.cracked .cookie-glow { transform: translate(-50%, -50%) scale(1.15); opacity: 1; animation: glow-pulse 2.6s ease-in-out 0.8s infinite; }
+  .ck-half, .ck-slip, .ck-shadow { transform-box: view-box; }
+  .ck-half { transform-origin: 130px 126px; transition: transform 0.75s cubic-bezier(0.25, 1.45, 0.45, 1); }
+  .ck-slip {
+    transform-origin: 130px 116px; transform: scaleX(0.1);
+    transition: transform 0.7s cubic-bezier(0.25, 1.4, 0.45, 1) 0.18s;
   }
-  .cookie2.cracked svg { animation: none; }
-  .cookie2.cracked .ck2-left { transform: translate(-50px, 18px) rotate(-26deg); }
-  .cookie2.cracked .ck2-right { transform: translate(50px, 18px) rotate(26deg); }
-  .cookie2.cracked .ck2-paper {
-    transform: translateY(-14px) scaleX(1);
-    transition-delay: 0.2s;
+  .ck-shadow { transform-origin: 130px 176px; transition: transform 0.6s ease; }
+  .cookie3.cracked > svg { animation: none; }
+  .cookie3.cracked .ck-left { transform: translate(-62px, 22px) rotate(-30deg); }
+  .cookie3.cracked .ck-right { transform: translate(62px, 22px) rotate(30deg); }
+  .cookie3.cracked .ck-shadow { transform: scaleX(1.5); }
+  .cookie3.cracked .ck-slip { transform: translateY(-58px) scaleX(1); filter: drop-shadow(0 0 10px rgba(255, 214, 90, 0.95)); }
+  .cookie3.floating .ck-slip { animation: slip-float 3s ease-in-out infinite; transition: none; transform: translateY(-58px) scaleX(1); }
+  .spark, .crumb { position: absolute; left: 50%; top: 56%; opacity: 0; pointer-events: none; }
+  .spark svg { width: 18px; height: 18px; fill: #ffd970; stroke: #111; stroke-width: 1.2; }
+  .spark:nth-of-type(3n) svg { fill: #ff6fb1; width: 14px; height: 14px; }
+  .spark:nth-of-type(3n + 1) svg { fill: #a78bfa; width: 12px; height: 12px; }
+  .crumb { width: 7px; height: 6px; border-radius: 40% 60% 50% 45%; background: #e9a64b; border: 1.5px solid #111; }
+  .cookie3.cracked .spark { animation: burst 0.95s cubic-bezier(0.2, 0.8, 0.3, 1) 0.15s both; }
+  .cookie3.cracked .crumb { animation: crumb 0.8s cubic-bezier(0.2, 0.7, 0.4, 1) 0.1s both; }
+  .cookie-hint { margin-top: 6px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #5a5570; }
+
+  /* ---------- The fortune, typeset ---------- */
+  .fortune-reveal { animation: rise 0.7s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+  .fortune-reveal[hidden] { display: none; }
+  .chrome-rule { height: 3px; margin: 18px auto 18px; width: 70%; border-radius: 3px; background: linear-gradient(90deg, transparent, #8f8ea8, #fff, #8f8ea8, transparent); }
+  .fortune-for { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: #d0287a; }
+  .fortune-text {
+    position: relative; margin: 10px auto 0; max-width: 24ch;
+    font-family: var(--font-display); font-style: italic; font-weight: 600;
+    font-size: clamp(1.6rem, 4.6vw, 2.15rem); line-height: 1.2; color: #1a1530;
+    text-wrap: balance;
+    text-shadow: 0 0 24px rgba(255, 255, 255, 0.9), 0 0 2px rgba(255, 255, 255, 0.8);
   }
-  .spark {
-    position: absolute;
-    left: 50%;
-    top: 55%;
+  .fortune-text::before, .fortune-text::after {
+    font-size: 1.5em; line-height: 0; vertical-align: -0.28em; font-weight: 800;
     color: #e8418f;
-    font-size: 18px;
-    opacity: 0;
-    pointer-events: none;
   }
-  .spark:nth-child(even) { color: #8b5cf6; font-size: 14px; }
-  .spark:nth-child(3n) { color: #f5b301; }
-  .cookie2.cracked .spark {
-    animation: burst 0.8s ease-out 0.15s both;
+  .fortune-text::before { content: "“"; margin-right: 0.06em; }
+  .fortune-text::after { content: "”"; margin-left: 0.04em; }
+  .lucky-balls { display: flex; justify-content: center; gap: 8px; margin-top: 22px; flex-wrap: wrap; }
+  .lucky-ball {
+    display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+    font-family: var(--font-mono); font-weight: 800; font-size: 0.9rem; color: #111;
+    border: 2px solid #111;
+    background: radial-gradient(circle at 35% 30%, #fff 0%, var(--b) 55%, color-mix(in srgb, var(--b) 70%, #111) 100%);
+    box-shadow: 0 6px 14px -6px var(--b);
+    animation: pop-in 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
   }
-  .fortune-card {
-    border: 3px solid #111;
-    border-radius: 18px;
-    background: var(--color-peach);
-    padding: 22px 24px;
-    box-shadow: 6px 6px 0 #111;
-    animation: pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  .lucky-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; font-size: 0.82rem; }
+  .lucky-more > div {
+    padding: 5px 12px; border-radius: 999px; border: 1.5px solid rgba(17, 17, 17, 0.75);
+    background: rgba(255, 255, 255, 0.55); backdrop-filter: blur(6px);
   }
-  .fortune-card[hidden] { display: none; }
-  @keyframes bob {
-    50% { transform: translateY(-6px); }
+  .lucky-more dt { display: inline; font-weight: 800; color: #6d3fd8; }
+  .lucky-more dd { display: inline; color: #111; }
+  .quest-glass {
+    margin: 18px auto 0; max-width: 400px; padding: 14px 18px; border-radius: 16px; text-align: center;
+    background: rgba(255, 255, 255, 0.6); backdrop-filter: blur(8px);
+    border: 2px solid #111; box-shadow: 0 10px 24px -14px rgba(109, 63, 216, 0.6);
   }
-  @keyframes wiggle {
-    25% { transform: rotate(-5deg); }
-    75% { transform: rotate(5deg); }
-  }
+  .quest-kicker { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: #d0287a; }
+
+  @keyframes hover-float { 50% { transform: translateY(-8px) rotate(-1deg); } }
+  @keyframes wiggle { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+  @keyframes wobble { 50% { transform: rotate(-10deg) scale(1.08); } }
   @keyframes shake {
-    15% { transform: translateX(-8px) rotate(-6deg); }
-    30% { transform: translateX(8px) rotate(6deg); }
-    45% { transform: translateX(-6px) rotate(-4deg); }
-    60% { transform: translateX(6px) rotate(4deg); }
-    75% { transform: translateX(-3px) rotate(-2deg); }
+    15% { transform: translateX(-9px) rotate(-7deg); } 30% { transform: translateX(9px) rotate(7deg); }
+    45% { transform: translateX(-7px) rotate(-5deg); } 60% { transform: translateX(7px) rotate(5deg); }
+    75% { transform: translateX(-3px) rotate(-2deg) scale(1.04); }
   }
   @keyframes burst {
-    0% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--a)) translateY(0) scale(0.4); }
+    0% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--a)) translateY(0) scale(0.3); }
     70% { opacity: 1; }
-    100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--a)) translateY(-95px) scale(1.1); }
+    100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--a)) translateY(calc(var(--d) * -1)) scale(1.15) rotate(90deg); }
   }
-  @keyframes pop {
-    from { opacity: 0; transform: translateY(14px) scale(0.94); }
+  @keyframes crumb {
+    0% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--a)) translateY(0); }
+    100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--a)) translateY(calc(var(--d) * -1)) translateX(10px) rotate(160deg); }
   }
+  @keyframes slip-float { 50% { transform: translateY(-64px) scaleX(1) rotate(-1.5deg); } }
+  @keyframes glow-pulse { 50% { transform: translate(-50%, -50%) scale(1.25); opacity: 0.8; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); filter: blur(4px); } }
+  @keyframes pop-in { from { opacity: 0; transform: scale(0.3) rotate(-40deg); } }
   @media (prefers-reduced-motion: reduce) {
-    .ck2-half, .ck2-paper { transition: none; }
-    .cookie2 svg, .cookie2.cracked .spark, .fortune-card { animation: none; }
+    .holo { transform: none !important; }
+    .ck-half, .ck-slip, .cookie-glow { transition: none; }
+    .cookie3 > svg, .cookie3.cracked .spark, .cookie3.cracked .crumb, .cookie3.cracked .cookie-glow,
+    .cookie3.floating .ck-slip, .fortune-reveal, .lucky-ball, .flavour[aria-checked="true"] .flavour-icon { animation: none; }
   }
 </style>
 
@@ -214,7 +316,9 @@ const flavours = [{ key: "mix", label: "Surprise me", emoji: "✨" }, ...FLAVOUR
   const chips = [...document.querySelectorAll<HTMLButtonElement>(".flavour")];
   let flavour = "mix";
   let opened = store.get<number>("cc-cookies") || 0;
+  const no = $("cookie-no");
   const showCount = () => {
+    no.textContent = String(opened + 1).padStart(3, "0");
     if (opened) countEl.textContent = `You have opened ${opened} cookie${opened === 1 ? "" : "s"} here.`;
   };
   showCount();
@@ -236,7 +340,7 @@ const flavours = [{ key: "mix", label: "Surprise me", emoji: "✨" }, ...FLAVOUR
   };
 
   const resetCookie = () => {
-    cookie.classList.remove("cracked", "shake");
+    cookie.classList.remove("cracked", "shake", "floating");
     cookie.setAttribute("aria-label", "Crack the fortune cookie");
     fortune.textContent = "";
     card.hidden = true;
@@ -261,20 +365,24 @@ const flavours = [{ key: "mix", label: "Surprise me", emoji: "✨" }, ...FLAVOUR
       cookie.classList.remove("shake");
       cookie.classList.add("cracked");
       cookieHint.textContent = "✦ Your fortune is out ✦";
+      setTimeout(() => cookie.classList.contains("cracked") && cookie.classList.add("floating"), 900);
     }, 550);
     cookie.setAttribute("aria-label", "Cracked fortune cookie");
     const f = nextFortune();
     const nums = shuffle([...Array(60)].map((_, i) => i + 1)).slice(0, 6).sort((a, b) => a - b);
     setTimeout(() => {
-      fortune.textContent = `“${f.text}”`;
+      fortune.textContent = f.text;
       const who = firstName(getProfile());
       $("fortune-for").textContent = who ? `${who}'s fortune` : "Your fortune";
-      $("lucky").textContent = `Lucky numbers: ${nums.join(" · ")}`;
+      const balls = ["#ffc7df", "#e2d8ff", "#cfe6ff", "#c9f2dc", "#ffe27a", "#ffe0b5"];
+      $("lucky").innerHTML = nums
+        .map((n, i) => `<span class="lucky-ball" style="--b:${balls[i]};animation-delay:${0.25 + i * 0.08}s" aria-label="lucky number ${n}">${n}</span>`)
+        .join("");
       $("lucky-more").innerHTML = `
-        <div><dt class="inline font-bold text-rose">Flavour</dt> <dd class="inline text-ink">${f.flavour.emoji} ${f.flavour.label}</dd></div>
-        <div><dt class="inline font-bold text-rose">Lucky colour</dt> <dd class="inline text-ink">${pick(LUCKY.colours)}</dd></div>
-        <div><dt class="inline font-bold text-rose">Lucky charm</dt> <dd class="inline text-ink">${pick(LUCKY.items)}</dd></div>
-        <div><dt class="inline font-bold text-rose">Lucky time</dt> <dd class="inline text-ink">${pick(LUCKY.times)}</dd></div>`;
+        <div><dt>Flavour</dt> <dd>${f.flavour.label}</dd></div>
+        <div><dt>Colour</dt> <dd>${pick(LUCKY.colours)}</dd></div>
+        <div><dt>Charm</dt> <dd>${pick(LUCKY.items)}</dd></div>
+        <div><dt>Time</dt> <dd>${pick(LUCKY.times)}</dd></div>`;
       $("quest").textContent = pick(QUESTS);
       card.hidden = false;
       // Bring the fortune into view without jumping past the cookie.
@@ -287,10 +395,32 @@ const flavours = [{ key: "mix", label: "Surprise me", emoji: "✨" }, ...FLAVOUR
       showCount();
     }, 1250);
   });
-  again.addEventListener("click", resetCookie);
+  again.addEventListener("click", () => {
+    resetCookie();
+    holo.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+
+  // Collectible-card tilt and light sheen that follow the pointer (mouse and pen only).
+  const holo = $("holo");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  holo.addEventListener("pointermove", (e) => {
+    if (still || e.pointerType === "touch") return;
+    const r = holo.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    holo.classList.add("tilting");
+    holo.style.setProperty("--ry", `${(x - 0.5) * 10}deg`);
+    holo.style.setProperty("--rx", `${(0.5 - y) * 8}deg`);
+    holo.style.setProperty("--mx", `${x * 100}%`);
+    holo.style.setProperty("--my", `${y * 100}%`);
+  });
+  holo.addEventListener("pointerleave", () => {
+    holo.classList.remove("tilting");
+    ["--rx", "--ry", "--mx", "--my"].forEach((v) => holo.style.removeProperty(v));
+  });
   copy.addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText(`${fortune.textContent} - from the Cosmic Corner, ${location.origin}`);
+      await navigator.clipboard.writeText(`“${fortune.textContent}” - from the Cosmic Corner, ${location.origin}`);
       copy.textContent = "Copied ✓";
     } catch {
       copy.textContent = "Could not copy";

@@ -5,11 +5,11 @@ import { cardBackSVG } from "../../lib/tarot-art";
 const back = cardBackSVG();
 ---
 
-<Layout title="Daily tarot" description="Shuffle a hand-drawn 78-card line-art tarot deck and pull your card of the day, or lay out a past, present and future spread.">
+<Layout title="Daily tarot" description="Shuffle the classic 78-card Rider-Waite-Smith tarot deck and pull your card of the day, or lay out a past, present and future spread.">
   <PageHeader
     eyebrow="daily tarot"
     title={`Pull your <span class="gold-text italic">card</span>`}
-    intro="Take a breath, think about your day, then shuffle all 78 hand-drawn cards and pick the one that calls to you."
+    intro="Take a breath, think about your day, then shuffle all 78 cards of the classic deck and pick the one that calls to you."
   >
     <div class="mt-7 inline-flex rounded-full border-[2.5px] border-ink bg-paper p-1 text-ink shadow-[4px_4px_0_#111]" role="radiogroup" aria-label="Reading type">
       <button type="button" role="radio" aria-checked="true" data-mode="daily" class="mode rounded-full px-4 py-1.5 text-sm font-extrabold">Card of the day</button>
@@ -147,7 +147,7 @@ const back = cardBackSVG();
     inset: 0;
     transform: rotateY(180deg);
   }
-  .flip.reversed .flip-front svg {
+  .flip.reversed .flip-front > * {
     transform: rotate(180deg);
   }
   @keyframes flip-in {
@@ -160,7 +160,7 @@ const back = cardBackSVG();
 
 <script>
   import { DECK, type TarotCard } from "../../data/tarot";
-  import { cardSVG, cardBackSVG } from "../../lib/tarot-art";
+  import { cardImg, cardBackSVG } from "../../lib/tarot-art";
   import { store, dayKey, niceDate, pick, shuffle, getProfile, firstName, esc } from "../../lib/cosmic";
 
   type Pull = { id: string; reversed: boolean };
@@ -178,7 +178,7 @@ const back = cardBackSVG();
   const flipCard = (card: TarotCard, reversed: boolean, width = "w-full", delay = 0) => `
     <div class="flip ${reversed ? "reversed" : ""} ${width} mx-auto" style="--delay:${delay}ms">
       <span class="flip-inner">
-        <span class="flip-face flip-front tcard">${cardSVG(card)}</span>
+        <span class="flip-face flip-front">${cardImg(card)}</span>
         <span class="flip-face flip-back tcard">${back}</span>
       </span>
     </div>`;
@@ -203,8 +203,11 @@ const back = cardBackSVG();
     const clar = daily.clarifier ? byId.get(daily.clarifier.id)! : null;
     readingEl.innerHTML = `
       <div class="panel">
-        <div class="grid gap-8 md:grid-cols-[240px_1fr]">
-          ${flipCard(card, rev, "max-w-[240px]")}
+        <div class="grid gap-8 md:grid-cols-[260px_1fr]">
+          <div class="framed mx-auto w-full max-w-[260px]">
+            <p class="tab bg-butter">Today${rev ? " · reversed" : ""}</p>
+            <div class="p-3">${flipCard(card, rev)}</div>
+          </div>
           <div>
             <p class="kicker">${nameOf()}your card for ${niceDate()}</p>
             <h2 class="mt-1 text-4xl">${card.name}${rev ? ' <span class="font-sans text-base font-semibold text-mute">(reversed)</span>' : ""}</h2>
@@ -259,9 +262,11 @@ const back = cardBackSVG();
         <div class="mt-7 grid gap-8 md:grid-cols-3">
           ${cards.map((c, i) => `
             <div>
-              ${flipCard(c, picks[i].reversed, "max-w-[200px]", i * 250)}
-              <p class="mt-5 text-center"><span class="eyebrow">${SPREAD[i]}</span></p>
-              <h3 class="mt-3 text-center text-2xl">${c.name}${picks[i].reversed ? ' <span class="font-sans text-sm text-mute">(reversed)</span>' : ""}</h3>
+              <div class="framed mx-auto max-w-[240px]">
+                <p class="tab ${["bg-lilac", "bg-butter", "bg-sky"][i]}">${SPREAD[i]}</p>
+                <div class="p-3">${flipCard(c, picks[i].reversed, "w-full", i * 250)}</div>
+              </div>
+              <h3 class="mt-5 text-center text-2xl">${c.name}${picks[i].reversed ? ' <span class="font-sans text-sm text-mute">(reversed)</span>' : ""}</h3>
               <p class="mt-1 text-center text-sm font-semibold text-rose">${picks[i].reversed ? c.reversed : c.upright}</p>
               <p class="mt-3 text-sm leading-relaxed">${picks[i].reversed ? c.shadow : c.message}</p>
             </div>`).join("")}

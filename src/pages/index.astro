@@ -3,12 +3,12 @@ import Layout from "@layouts/Layout.astro";
 import ProfileForm from "@components/ProfileForm.astro";
 import { SIGNS } from "../data/signs";
 import { DECK } from "../data/tarot";
-import { cardSVG } from "../lib/tarot-art";
+import { cardImg } from "../lib/tarot-art";
 
 const fan = [DECK[18], DECK[17], DECK[19]];
 
 const tools = [
-  { href: "/tarot", title: "Daily tarot", text: "Shuffle 78 hand-drawn cards and pull your card of the day, or a three-card spread.", tint: "bg-lilac", icon: "🂠" },
+  { href: "/tarot", title: "Daily tarot", text: "Shuffle the classic 78-card deck and pull your card of the day, or a three-card spread.", tint: "bg-lilac", icon: "🂠" },
   { href: "/horoscopes", title: "Horoscopes", text: "Today, yesterday and tomorrow for all twelve signs, with love, work and energy ratings.", tint: "bg-blush", icon: "☉" },
   { href: "/compatibility", title: "Love match", text: "How do your signs get on? Scores for love, friendship and work, and why.", tint: "bg-peach", icon: "♡" },
   { href: "/moon", title: "Moon calendar", text: "Every phase this month, the moon's sign today and a small ritual to match.", tint: "bg-sky", icon: "☾" },
@@ -39,7 +39,7 @@ const tools = [
     <div class="hero-fan relative mx-auto aspect-[5/4] w-full max-w-[480px]" aria-hidden="true">
       {
         fan.map((c, i) => (
-          <div class={`hero-card tcard hc-${i}`} set:html={cardSVG(c)} />
+          <div class={`hero-card hc-${i}`} set:html={cardImg(c)} />
         ))
       }
       <span class="absolute top-[6%] left-[6%] text-3xl text-pop">✦</span>
@@ -138,7 +138,7 @@ const tools = [
   } from "../lib/cosmic";
   import { NUMBERS, PERSONAL_YEAR } from "../data/extras";
   import { DECK } from "../data/tarot";
-  import { cardSVG } from "../lib/tarot-art";
+  import { cardImg } from "../lib/tarot-art";
 
   const $ = (id: string) => document.getElementById(id)!;
 
@@ -246,7 +246,7 @@ const tools = [
     $("today-tarot").innerHTML = card
       ? `<p class="eyebrow mb-3 !bg-lilac">Your card today</p>
         <div class="flex items-center gap-5">
-          <div class="tcard w-24 shrink-0 ${saved!.main.reversed ? "rotate-180" : ""}">${cardSVG(card)}</div>
+          <div class="w-24 shrink-0 ${saved!.main.reversed ? "rotate-180" : ""}">${cardImg(card)}</div>
           <div>
             <p class="font-display text-2xl font-bold">${card.name}${saved!.main.reversed ? " <span class='text-sm font-sans text-mute'>(reversed)</span>" : ""}</p>
             <p class="mt-1 text-sm font-semibold text-rose">${saved!.main.reversed ? card.reversed : card.upright}</p>
@@ -255,7 +255,7 @@ const tools = [
         </div>`
       : `<p class="eyebrow mb-3 !bg-lilac">Tarot</p>
         <div class="flex items-center gap-5">
-          <div class="tcard w-20 shrink-0 -rotate-6">${cardSVG(DECK[17])}</div>
+          <div class="w-20 shrink-0 -rotate-6">${cardImg(DECK[17])}</div>
           <div>
             <p class="font-display text-2xl font-bold">Your card is waiting</p>
             <p class="mt-1 text-sm text-mute">Shuffle the deck and pick the card that calls to you.</p>

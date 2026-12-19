@@ -1,5 +1,10 @@
-// Original illustrated tarot cards, drawn as SVG: thick ink outlines with flat pastel colours, a notched
-// frame with moon phases on top, a name banner, branches, roses and skeleton figures.
+// Tarot card art. The card fronts are the classic Rider-Waite-Smith deck (1909, Pamela Colman Smith),
+// public domain, served from /cards. The card back and the drawing helpers below are original SVG art.
+
+// The card front: a scan of the 1909 deck.
+export const cardImg = (card: { id: string; name: string }, extra = "") =>
+  `<img src="/cards/${card.id}.jpg" alt="${card.name} tarot card" width="360" height="620" loading="lazy" decoding="async" class="rws ${extra}"/>`;
+
 // Each major arcana card has its own scene; minor arcana arrange detailed suit symbols by rank.
 
 const INK = "#1c1714";

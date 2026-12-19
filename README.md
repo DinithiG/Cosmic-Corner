@@ -1,6 +1,6 @@
 # Cosmic Corner
 
-A personal astrology site, built for fun: daily horoscopes, a hand-drawn line-art tarot deck, moon phases, love compatibility, numerology and fortune cookies. Enter your name and birthday once and every page is personalised to you. Everything runs in the browser and your details never leave it.
+A personal astrology site, built for fun: daily horoscopes, the classic Rider-Waite-Smith tarot deck, moon phases, love compatibility, numerology and fortune cookies. Enter your name and birthday once and every page is personalised to you. Everything runs in the browser and your details never leave it.
 
 Built with [Astro](https://astro.build) and [Tailwind CSS](https://tailwindcss.com).
 
@@ -26,6 +26,6 @@ pnpm build     # type-check + production build into dist/
 
 - Text: `src/data/` (signs, tarot, fortunes, matrix, numerology and moon text)
 - Maths (moon phase and sign, numerology, compatibility): `src/lib/cosmic.ts`
-- Tarot card art, drawn as SVG: `src/lib/tarot-art.ts`
+- Tarot card fronts: the Rider-Waite-Smith deck (1909) by Pamela Colman Smith, public domain, from Wikimedia Commons, in `public/cards/`. The card back is original SVG art in `src/lib/tarot-art.ts`
 
 For entertainment only.

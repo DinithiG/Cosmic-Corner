@@ -171,6 +171,8 @@ export const nameNumber = (name: string) => {
   return sum ? reduceNum(sum) : 0;
 };
 export const personalYear = (m: number, d: number, year = new Date().getFullYear()) => reduceNum(reduceNum(m) + reduceNum(d) + reduceNum(digits(year)), false);
+export const personalMonth = (m: number, d: number, now = new Date()) => reduceNum(personalYear(m, d, now.getFullYear()) + reduceNum(now.getMonth() + 1), false);
+export const personalDay = (m: number, d: number, now = new Date()) => reduceNum(personalMonth(m, d, now) + reduceNum(now.getDate()), false);
 
 // ---------- Compatibility ----------
 export const compatibility = (a: Sign, b: Sign) => {

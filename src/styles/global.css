@@ -352,3 +352,11 @@ h3 {
     transform: none;
   }
 }
+
+/* Printing (e.g. the numerology report): keep the content, drop the chrome. */
+@media print {
+  header, footer, nav, .no-print, body::before, canvas { display: none !important; }
+  html, body { background: #fff !important; }
+  .panel, .tile { box-shadow: none !important; break-inside: avoid; }
+  .reveal { opacity: 1 !important; transform: none !important; }
+}

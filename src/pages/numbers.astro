@@ -16,6 +16,30 @@ import ProfileForm from "@components/ProfileForm.astro";
 
     <section id="num-cards" class="grid gap-6 md:grid-cols-3"></section>
 
+    <section id="num-cycles" class="panel" hidden>
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="eyebrow mb-3 !bg-butter">Your cycles right now</p>
+          <h2 class="text-3xl md:text-4xl">Year, month &amp; day</h2>
+        </div>
+        <div class="no-print flex flex-wrap gap-3">
+          <button type="button" id="num-share" class="btn btn-gold">Download report image</button>
+          <button type="button" id="num-print" class="btn">Print or save as PDF</button>
+        </div>
+      </div>
+      <div id="cycles" class="mt-6 grid gap-4 md:grid-cols-3"></div>
+    </section>
+
+    <section class="panel no-print" aria-labelledby="explore-title">
+      <p class="eyebrow mb-3 !bg-mint">Explore</p>
+      <h2 id="explore-title" class="text-3xl">What does each number mean?</h2>
+      <p class="mt-1 text-sm text-mute">Tap any number, including the master numbers 11, 22 and 33.</p>
+      <div id="num-chips" class="mt-5 flex flex-wrap gap-2">
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 22, 33].map((n) => <button type="button" class="num-chip" data-n={n} aria-pressed="false">{n}</button>)}
+      </div>
+      <div id="num-explain" class="mt-5" aria-live="polite"></div>
+    </section>
+
     <!-- Destiny matrix -->
     <section id="matrix" class="panel" hidden>
       <p class="eyebrow mb-3 !bg-lilac">Destiny matrix</p>
@@ -48,6 +72,10 @@ import ProfileForm from "@components/ProfileForm.astro";
       <p class="mb-4 text-sm text-mute">The matrix also reads your life in three chapters, each with its own focus.</p>
       <div id="purposes" class="grid gap-4 md:grid-cols-3"></div>
 
+      <h3 class="mt-10 text-2xl">All 22 energies</h3>
+      <p class="mb-4 text-sm text-mute">Tap any energy to read it. Points in your matrix with that number light up.</p>
+      <div id="energy-chips" class="flex flex-wrap gap-2"></div>
+
       <details class="tile mt-8">
         <summary class="cursor-pointer font-bold">How your matrix is calculated</summary>
         <div id="matrix-math" class="mt-4 space-y-2 text-sm"></div>
@@ -57,6 +85,19 @@ import ProfileForm from "@components/ProfileForm.astro";
 </Layout>
 
 <style is:global>
+  .num-chip {
+    display: grid; place-items: center; min-width: 3rem; height: 3rem; padding: 0 0.6rem; border-radius: 999px;
+    border: 2.5px solid #111; background: #fff; font-family: var(--font-display); font-size: 1.3rem; font-weight: 700;
+    box-shadow: 2px 2px 0 #111; cursor: pointer; transition: transform 0.15s ease;
+  }
+  .num-chip:hover { transform: translate(-1px, -2px); }
+  .num-chip.mine { background: #ffe27a; }
+  .num-chip[aria-pressed="true"] { background: #241b4a; color: #f3d28b; }
+  .e-chip { border: 2px solid #111; border-radius: 999px; background: #fff; padding: 4px 12px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+  .e-chip b { margin-right: 4px; }
+  .e-chip.mine { background: #ffd3e8; }
+  .e-chip[aria-pressed="true"] { background: #111; color: #fff; }
+  .m-node.same circle { stroke: #ff6fb1; stroke-width: 5; }
   .m-node {
     cursor: pointer;
   }
@@ -80,8 +121,9 @@ import ProfileForm from "@components/ProfileForm.astro";
 
 <script>
   import { ENERGIES, POINTS, PURPOSES } from "../data/matrix";
-  import { NUMBERS, PERSONAL_YEAR } from "../data/extras";
-  import { getProfile, birthParts, firstName, lifePath, nameNumber, personalYear, esc } from "../lib/cosmic";
+  import { NUMBERS, PERSONAL_YEAR, PERSONAL_MONTH, PERSONAL_DAY } from "../data/extras";
+  import { getProfile, birthParts, firstName, lifePath, nameNumber, personalYear, personalMonth, personalDay, esc } from "../lib/cosmic";
+  import { shareCard } from "../lib/share";
 
   const $ = (id: string) => document.getElementById(id)!;
 
@@ -105,6 +147,7 @@ import ProfileForm from "@components/ProfileForm.astro";
     const p = getProfile();
     $("num-empty").hidden = !!p;
     $("matrix").hidden = !p;
+    $("num-cycles").hidden = !p;
     if (!p) {
       $("num-cards").innerHTML = "";
       return;
@@ -119,8 +162,64 @@ import ProfileForm from "@components/ProfileForm.astro";
       nn ? numCard(`Name number · ${esc(name)}`, nn, "letters A=1 to I=9, then round again", "!bg-blush") : "",
       numCard(`Personal year ${new Date().getFullYear()}`, py, "your birthday plus this year", "!bg-butter", `<p class="mt-3 rounded-xl border-2 border-ink bg-white p-3 text-sm">${PERSONAL_YEAR[py]}</p>`),
     ].join("");
+    const now = new Date();
+    const pm = personalMonth(m, d, now), pd = personalDay(m, d, now);
+    const monthName = now.toLocaleDateString(undefined, { month: "long" });
+    const cyc = (k: string, n: number, title: string, text: string, tint: string) => `
+      <div class="tile ${tint}">
+        <p class="kicker">${k}</p>
+        <p class="mt-1 flex items-baseline gap-3"><span class="font-display text-5xl font-bold">${n}</span><span class="font-display text-xl font-bold">${title}</span></p>
+        <p class="mt-2 text-sm leading-relaxed">${text}</p>
+      </div>`;
+    $("cycles").innerHTML =
+      cyc(`Personal year ${now.getFullYear()}`, py, NUMBERS[py].title, PERSONAL_YEAR[py], "bg-butter") +
+      cyc(`Personal month · ${monthName}`, pm, NUMBERS[pm].title, PERSONAL_MONTH[pm], "bg-sky") +
+      cyc(`Personal day · today`, pd, NUMBERS[pd].title, PERSONAL_DAY[pd], "bg-blush");
+    mine = new Set([lp, nn, py, pm, pd].filter(Boolean));
+    paintChips();
+    report = { name, lp, nn, py, pm, pd };
     renderMatrix(y, m, d);
   };
+
+  // ---------- Explore any number ----------
+  let mine = new Set<number>();
+  const chips = [...document.querySelectorAll<HTMLButtonElement>(".num-chip")];
+  const paintChips = () => chips.forEach((c) => c.classList.toggle("mine", mine.has(Number(c.dataset.n))));
+  chips.forEach((c) =>
+    c.addEventListener("click", () => {
+      const n = Number(c.dataset.n), info = NUMBERS[n];
+      chips.forEach((x) => x.setAttribute("aria-pressed", String(x === c)));
+      $("num-explain").innerHTML = `
+        <div class="tile bg-lilac">
+          <p class="kicker">Number ${n}${mine.has(n) ? " · one of your numbers" : ""}</p>
+          <p class="mt-1 font-display text-3xl font-bold">${info.title}</p>
+          <p class="mt-2 leading-relaxed">${info.text}</p>
+          <p class="mt-3 text-sm"><strong>Gift:</strong> ${info.gift} · <strong>Growing edge:</strong> ${info.growth}</p>
+          ${n <= 9 ? `<p class="mt-2 text-sm"><strong>As a personal year:</strong> ${PERSONAL_YEAR[n]}</p>` : ""}
+        </div>`;
+    }),
+  );
+
+  // ---------- Report: image and print ----------
+  let report: { name: string; lp: number; nn: number; py: number; pm: number; pd: number } | null = null;
+  $("num-share").addEventListener("click", (e) => {
+    if (!report) return;
+    const r = report;
+    shareCard({
+      kicker: "Numerology report", tint: "#c9f2dc",
+      name: r.name ? `${r.name}'s numbers` : "Your numbers",
+      title: `Life path ${r.lp}`, subtitle: NUMBERS[r.lp].title, body: NUMBERS[r.lp].text,
+      rows: [
+        ...(r.nn ? [{ label: "Name number", value: String(r.nn) }] : []),
+        { label: "Personal year", value: String(r.py) },
+        { label: "Personal month", value: String(r.pm) },
+        { label: "Personal day", value: String(r.pd) },
+        { label: "Gift", value: NUMBERS[r.lp].gift },
+      ],
+      filename: "numerology-report",
+    }, e.currentTarget as HTMLButtonElement);
+  });
+  $("num-print").addEventListener("click", () => window.print());
 
   // ---------- Destiny matrix ----------
   const digitSum = (n: number) => String(n).split("").reduce((s, c) => s + Number(c), 0);
@@ -153,7 +252,10 @@ import ProfileForm from "@components/ProfileForm.astro";
 
     const show = (k: string) => {
       const n = values[k], e = energy(n), p = POINTS[k];
-      g.querySelectorAll(".m-node").forEach((el) => el.classList.toggle("active", el.getAttribute("data-k") === k));
+      g.querySelectorAll(".m-node").forEach((el) => {
+        el.classList.toggle("active", el.getAttribute("data-k") === k);
+        el.classList.remove("same");
+      });
       $("matrix-detail").innerHTML = `
         <p class="kicker">${p.label} · ${n}</p>
         <p class="mt-1 font-display text-3xl font-bold">${e.name}</p>
@@ -173,6 +275,31 @@ import ProfileForm from "@components/ProfileForm.astro";
       });
     });
     show("E");
+
+    // All 22 energies: tap one to read it and light up matching points
+    const used = new Set(Object.values(values));
+    $("energy-chips").innerHTML = ENERGIES.map((e) => `<button type="button" class="e-chip ${used.has(e.n) ? "mine" : ""}" data-e="${e.n}" aria-pressed="false"><b>${e.n}</b>${e.name}</button>`).join("");
+    $("energy-chips").querySelectorAll<HTMLButtonElement>(".e-chip").forEach((b) =>
+      b.addEventListener("click", () => {
+        const n = Number(b.dataset.e), e = energy(n);
+        $("energy-chips").querySelectorAll(".e-chip").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        g.querySelectorAll<SVGGElement>(".m-node").forEach((el) => {
+          el.classList.remove("active");
+          el.classList.toggle("same", values[el.getAttribute("data-k")!] === n);
+        });
+        const where = Object.keys(values).filter((k) => values[k] === n).map((k) => POINTS[k].label);
+        $("matrix-detail").innerHTML = `
+          <p class="kicker">Energy ${n}${where.length ? ` · in your ${where.join(", ")}` : " · not in your matrix"}</p>
+          <p class="mt-1 font-display text-3xl font-bold">${e.name}</p>
+          <p class="mt-0.5 text-sm font-semibold text-rose">${e.theme}</p>
+          <div class="mt-4 space-y-3 text-sm leading-relaxed">
+            <p><span class="font-bold text-[#15803d]">In balance:</span> ${e.plus}</p>
+            <p><span class="font-bold text-rose">Out of balance:</span> ${e.minus}</p>
+            <p><span class="font-bold text-violet">Try this:</span> ${e.tip}</p>
+          </div>`;
+        $("matrix-detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }),
+    );
 
     const sky = reduce22(B + D), earth = reduce22(A + C);
     const personal = reduce22(sky + earth);

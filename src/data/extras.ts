@@ -63,6 +63,30 @@ export const PERSONAL_YEAR: Record<number, string> = {
   9: "A year of completion. Finish things, let go of what is done and make space for what is next.",
 };
 
+export const PERSONAL_MONTH: Record<number, string> = {
+  1: "Start something. A great month to begin a habit, a project or a conversation.",
+  2: "Go gently. Partnerships, patience and small kindnesses matter most this month.",
+  3: "Say it out loud. Create, socialise and let yourself have fun.",
+  4: "Get things in order. Routines, plans and steady effort pay off.",
+  5: "Mix it up. Expect changes and say yes to something new.",
+  6: "Come home. Family, friends and looking after yourself are the theme.",
+  7: "Turn inwards. Rest, read, think and trust your intuition.",
+  8: "Step up. Good for money matters, ambition and asking for what you deserve.",
+  9: "Clear the decks. Finish, forgive and let go before the next cycle starts.",
+};
+
+export const PERSONAL_DAY: Record<number, string> = {
+  1: "Take the first step on something.",
+  2: "Cooperate and listen more than you speak.",
+  3: "Express yourself: write, chat, make something.",
+  4: "Tick off the practical jobs.",
+  5: "Do one thing differently.",
+  6: "Show someone you care, including you.",
+  7: "Find a quiet moment to think.",
+  8: "Handle the important stuff with confidence.",
+  9: "Let something go.",
+};
+
 // ---------- Moon phases ----------
 export const PHASES: { name: string; glyph: string; text: string; ritual: string }[] = [
   { name: "New Moon", glyph: "🌑", text: "A blank page in the sky. The best time to set intentions and begin quietly.", ritual: "Write one wish for the month ahead." },

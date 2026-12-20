@@ -5,8 +5,8 @@
    outlines and hard offset shadows, plus gold line art like the tarot.
 ------------------------------------------------------------------- */
 @theme {
-  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Geist", "Noto Sans Sinhala", "Sinhala Sangam MN", "Noto Sans Tamil", "Tamil Sangam MN", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", Georgia, "Noto Serif Sinhala", "Noto Serif Tamil", serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-night: #15102e;

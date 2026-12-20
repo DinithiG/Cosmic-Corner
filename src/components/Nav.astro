@@ -1,13 +1,14 @@
 ---
 const links = [
-  { href: "/", text: "Today" },
-  { href: "/tarot", text: "Tarot" },
-  { href: "/horoscopes", text: "Horoscopes" },
-  { href: "/compatibility", text: "Love match" },
-  { href: "/moon", text: "Moon" },
-  { href: "/numbers", text: "Numbers" },
-  { href: "/cookie", text: "Cookie" },
+  { href: "/", key: "nav.today", text: "Today" },
+  { href: "/tarot", key: "nav.tarot", text: "Tarot" },
+  { href: "/horoscopes", key: "nav.horoscopes", text: "Horoscopes" },
+  { href: "/compatibility", key: "nav.love", text: "Love match" },
+  { href: "/moon", key: "nav.moon", text: "Moon" },
+  { href: "/numbers", key: "nav.numbers", text: "Numbers" },
+  { href: "/cookie", key: "nav.cookie", text: "Cookie" },
 ];
+import { LANGS } from "../lib/i18n";
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
 const isActive = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
 ---
@@ -44,6 +45,7 @@ const isActive = (href: string) => (href === "/" ? path === "/" : path === href 
             href={link.href}
             class="rounded-full px-3 py-1.5 text-sm font-bold text-mute transition-colors hover:bg-lilac hover:text-ink aria-[current=page]:bg-gold aria-[current=page]:text-ink"
             aria-current={isActive(link.href) ? "page" : undefined}
+            data-i18n={link.key}
           >
             {link.text}
           </a>
@@ -56,12 +58,29 @@ const isActive = (href: string) => (href === "/" ? path === "/" : path === href 
       >
         ✦ Your chart
       </a>
+      <div class="lang-switch mt-2 lg:mt-0 lg:ml-2" role="group" aria-label="Language">
+        {LANGS.map((l) => (
+          <button type="button" data-lang={l.code} aria-pressed={l.code === "en" ? "true" : "false"} lang={l.code} title={l.name}>
+            {l.label}
+          </button>
+        ))}
+      </div>
     </div>
   </nav>
+  <p id="lang-notice" class="border-t-2 border-ink bg-butter px-4 py-1.5 text-center text-xs font-bold" data-i18n="notice.soon" hidden></p>
 </header>
+
+<style>
+  .lang-switch { display: inline-flex; align-self: center; border: 2px solid #111; border-radius: 999px; background: #fff; padding: 2px; gap: 2px; }
+  .lang-switch button { border-radius: 999px; padding: 3px 9px; font-size: 0.75rem; font-weight: 800; color: #5a5570; line-height: 1.3; }
+  .lang-switch button:hover { color: #111; background: #e2d8ff; }
+  .lang-switch button[aria-pressed="true"] { background: #111; color: #fff; }
+  .lang-switch button:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+</style>
 
 <script>
   import { getProfile, firstName, profileSign, vs } from "../lib/cosmic";
+  import { getLang, setLang, applyLang, t, type Lang } from "../lib/i18n";
 
   const button = document.getElementById("menu-button")!;
   const menu = document.getElementById("menu")!;
@@ -77,8 +96,22 @@ const isActive = (href: string) => (href === "/" ? path === "/" : path === href 
   const pill = document.getElementById("nav-profile")!;
   const paint = () => {
     const p = getProfile();
-    pill.textContent = p ? `${vs(profileSign(p).glyph)} ${firstName(p) || "You"}` : "✦ Your chart";
+    pill.textContent = p ? `${vs(profileSign(p).glyph)} ${firstName(p) || "You"}` : t("nav.chart", "✦ Your chart");
   };
   paint();
   window.addEventListener("cc-profile", paint);
+
+  // Language switch. Applies to the whole page, so it lives here in the nav that every page shares.
+  const notice = document.getElementById("lang-notice")!;
+  const langButtons = [...document.querySelectorAll<HTMLButtonElement>(".lang-switch button")];
+  const paintLang = () => {
+    const lang = getLang();
+    langButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+    notice.hidden = lang === "en";
+    paint();
+  };
+  langButtons.forEach((b) => b.addEventListener("click", () => setLang(b.dataset.lang as Lang)));
+  window.addEventListener("cc-lang", paintLang);
+  applyLang();
+  paintLang();
 </script>

@@ -5,12 +5,18 @@ const links = [
   { href: "/horoscopes", key: "nav.horoscopes", text: "Horoscopes" },
   { href: "/compatibility", key: "nav.love", text: "Love match" },
   { href: "/moon", key: "nav.moon", text: "Moon" },
+];
+const more = [
   { href: "/numbers", key: "nav.numbers", text: "Numbers" },
+  { href: "/angel-numbers", key: "nav.angel", text: "Angel numbers" },
+  { href: "/dreams", key: "nav.dreams", text: "Dreams" },
   { href: "/cookie", key: "nav.cookie", text: "Cookie" },
 ];
+
 import { LANGS } from "../lib/i18n";
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
 const isActive = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
+const moreActive = more.some((l) => isActive(l.href));
 ---
 
 <header class="sticky top-0 z-50 border-b-[3px] border-ink bg-paper text-ink">
@@ -51,6 +57,36 @@ const isActive = (href: string) => (href === "/" ? path === "/" : path === href 
           </a>
         ))
       }
+      <div class="nav-more relative">
+        <button
+          type="button"
+          id="more-button"
+          class="hidden items-center gap-1 rounded-full px-3 py-1.5 text-sm font-bold text-mute transition-colors hover:bg-lilac hover:text-ink lg:inline-flex"
+          class:list={[{ "!bg-gold !text-ink": moreActive }]}
+          aria-expanded="false"
+          aria-controls="more-menu"
+        >
+          <span data-i18n="nav.more">More</span>
+          <svg viewBox="0 0 12 12" class="h-3 w-3" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+        <div
+          id="more-menu"
+          class="flex flex-col gap-1 lg:absolute lg:top-full lg:right-0 lg:mt-3 lg:hidden lg:w-52 lg:rounded-2xl lg:border-[3px] lg:border-ink lg:bg-white lg:p-2 lg:shadow-[5px_5px_0_#111]"
+        >
+          {
+            more.map((link) => (
+              <a
+                href={link.href}
+                class="rounded-full px-3 py-1.5 text-sm font-bold text-mute transition-colors hover:bg-lilac hover:text-ink aria-[current=page]:bg-gold aria-[current=page]:text-ink"
+                aria-current={isActive(link.href) ? "page" : undefined}
+                data-i18n={link.key}
+              >
+                {link.text}
+              </a>
+            ))
+          }
+        </div>
+      </div>
       <a
         href="/#profile"
         id="nav-profile"
@@ -91,6 +127,28 @@ const isActive = (href: string) => (href === "/" ? path === "/" : path === href 
     button.setAttribute("aria-label", open ? "Close menu" : "Open menu");
   };
   button.addEventListener("click", () => setOpen(menu.classList.contains("hidden")));
+
+  // "More" dropdown on wide screens (on phones its links simply sit in the menu).
+  const moreBtn = document.getElementById("more-button")!;
+  const moreMenu = document.getElementById("more-menu")!;
+  const setMore = (open: boolean) => {
+    moreMenu.classList.toggle("lg:hidden", !open);
+    moreMenu.classList.toggle("lg:flex", open);
+    moreBtn.setAttribute("aria-expanded", String(open));
+  };
+  moreBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setMore(moreBtn.getAttribute("aria-expanded") !== "true");
+  });
+  document.addEventListener("click", (e) => {
+    if (!moreMenu.contains(e.target as Node)) setMore(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && moreBtn.getAttribute("aria-expanded") === "true") {
+      setMore(false);
+      moreBtn.focus();
+    }
+  });
 
   // Greet the visitor by name once they have set up their profile.
   const pill = document.getElementById("nav-profile")!;

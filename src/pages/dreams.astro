@@ -1,0 +1,103 @@
+---
+import Layout from "@layouts/Layout.astro";
+import PageHeader from "@components/PageHeader.astro";
+import { DREAMS, DREAM_GROUPS } from "../data/dreams";
+
+const TINT: Record<string, string> = { Situations: "bg-lilac", Body: "bg-blush", People: "bg-peach", Animals: "bg-mint", Nature: "bg-sky", Places: "bg-butter", Things: "bg-white" };
+const sorted = [...DREAMS].sort((a, b) => a.name.localeCompare(b.name));
+---
+
+<Layout title="Dream dictionary" description="What does it mean to dream about snakes, falling, teeth or an ex? Search common dream symbols and their traditional meanings.">
+  <PageHeader eyebrow="dream dictionary" title={`What did you <span class="gold-text italic">dream</span>?`} intro="Type something from your dream, like snakes, falling or teeth, to read what it traditionally means.">
+    <form id="dream-form" class="mx-auto mt-7 max-w-md" role="search">
+      <label for="dream-input" class="sr-only">Search dream symbols</label>
+      <input id="dream-input" class="field w-full text-center" type="search" placeholder="I dreamed about..." autocomplete="off" />
+    </form>
+    <div class="mt-4 flex flex-wrap justify-center gap-2" role="group" aria-label="Filter by topic">
+      <button type="button" class="dream-chip chip" data-group="" aria-pressed="true">All</button>
+      {DREAM_GROUPS.map((g) => <button type="button" class="dream-chip chip" data-group={g} aria-pressed="false">{g}</button>)}
+    </div>
+  </PageHeader>
+
+  <div class="mx-auto max-w-[1180px] px-5">
+    <p id="dream-count" class="mb-4 text-center text-sm font-semibold text-mute" aria-live="polite"></p>
+    <div id="dream-list" class="grid gap-5 md:grid-cols-2">
+      {
+        sorted.map((d) => (
+          <article
+            id={d.slug}
+            class="dream panel scroll-mt-28 !p-6"
+            data-group={d.group}
+            data-search={[d.name, ...d.also, d.meaning].join(" ").toLowerCase()}
+          >
+            <div class="flex items-start justify-between gap-3">
+              <h2 class="text-2xl md:text-3xl">{d.name}</h2>
+              <span class={`chip shrink-0 ${TINT[d.group]}`}>{d.group}</span>
+            </div>
+            <p class="mt-3 leading-relaxed">{d.meaning}</p>
+            <p class="kicker mt-4">It could mean</p>
+            <ul class="mt-1 space-y-1 text-sm leading-relaxed">
+              {d.readings.map((r) => <li class="flex gap-2"><span class="text-pop" aria-hidden="true">✦</span><span>{r}</span></li>)}
+            </ul>
+            <div class="mt-4 flex flex-wrap gap-1.5">
+              {d.feelings.map((f) => <span class="rounded-full border-[1.5px] border-ink/60 bg-white px-2.5 py-0.5 text-xs font-bold">{f}</span>)}
+            </div>
+            <p class={`mt-4 rounded-xl border-2 border-ink p-3 text-sm font-semibold ${TINT[d.group]}`}>
+              <span class="text-rose">Ask yourself:</span> {d.ask}
+            </p>
+          </article>
+        ))
+      }
+    </div>
+    <div id="dream-none" class="panel mx-auto max-w-xl text-center" hidden>
+      <p class="font-display text-2xl font-bold">No symbol found for that yet</p>
+      <p class="mt-2 text-mute">Try a simpler word, like "water", "dog" or "house". Dreams are personal too, so ask yourself how it made you feel. That's often the real meaning.</p>
+    </div>
+    <p class="mt-10 text-center text-xs text-mute">Dream meanings here are traditional and symbolic, for reflection and fun. If a dream keeps troubling you, talking to someone you trust can help.</p>
+  </div>
+</Layout>
+
+<style>
+  .dream-chip { cursor: pointer; box-shadow: 2px 2px 0 #111; }
+  .dream-chip[aria-pressed="true"] { background: #111; color: #fff; }
+</style>
+
+<script>
+  const input = document.getElementById("dream-input") as HTMLInputElement;
+  const items = [...document.querySelectorAll<HTMLElement>(".dream")];
+  const chips = [...document.querySelectorAll<HTMLButtonElement>(".dream-chip")];
+  const none = document.getElementById("dream-none")!;
+  const count = document.getElementById("dream-count")!;
+  let group = "";
+
+  // Ignore filler like "I dreamed about a" so whole sentences still find the symbol.
+  const STOP = new Set("i dreamed dreamt dream about of a an the my me was were that and with in on someone".split(" "));
+  const filter = () => {
+    const words = input.value.toLowerCase().split(/[^a-z']+/).filter((w) => w.length > 1 && !STOP.has(w));
+    let shown = 0;
+    items.forEach((el) => {
+      const okGroup = !group || el.dataset.group === group;
+      const text = el.dataset.search!;
+      const okText = !words.length || words.some((w) => text.includes(w.replace(/s$/, "")));
+      el.hidden = !(okGroup && okText);
+      if (!el.hidden) shown++;
+    });
+    none.hidden = shown > 0;
+    count.textContent = words.length || group ? `${shown} symbol${shown === 1 ? "" : "s"}` : `${items.length} dream symbols`;
+  };
+
+  input.addEventListener("input", filter);
+  document.getElementById("dream-form")!.addEventListener("submit", (e) => {
+    e.preventDefault();
+    filter();
+    items.find((el) => !el.hidden)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  chips.forEach((c) =>
+    c.addEventListener("click", () => {
+      group = c.dataset.group!;
+      chips.forEach((x) => x.setAttribute("aria-pressed", String(x === c)));
+      filter();
+    }),
+  );
+  filter();
+</script>

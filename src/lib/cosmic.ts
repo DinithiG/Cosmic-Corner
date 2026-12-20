@@ -26,7 +26,7 @@ export const vs = (g: string) => g + "\uFE0E"; // show symbols as text, not emoj
 export interface Profile { name: string; birthday: string; time?: string; place?: string }
 export const getProfile = () => store.get<Profile>("cc-profile");
 export const setProfile = (p: Profile) => { store.set("cc-profile", p); window.dispatchEvent(new Event("cc-profile")); };
-export const clearProfile = () => { store.remove("cc-profile"); window.dispatchEvent(new Event("cc-profile")); };
+export const clearProfile = () => { store.remove("cc-profile"); store.remove("cc-journal"); window.dispatchEvent(new Event("cc-profile")); };
 export const firstName = (p: Profile | null) => (p?.name || "").trim().split(/\s+/)[0] || "";
 export const birthParts = (p: Profile) => p.birthday.split("-").map(Number) as [number, number, number];
 export const profileSign = (p: Profile) => { const [, m, d] = birthParts(p); return sunSign(m, d); };

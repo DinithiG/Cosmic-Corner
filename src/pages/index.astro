@@ -14,6 +14,8 @@ const tools = [
   { href: "/moon", title: "Moon calendar", text: "Every phase this month, the moon's sign today and a small ritual to match.", tint: "bg-sky", icon: "☾" },
   { href: "/numbers", title: "Numbers", text: "Your life path, name number, personal year and full destiny matrix.", tint: "bg-mint", icon: "∞" },
   { href: "/cookie", title: "Fortune cookie", text: "Pick a flavour, crack a cookie, get a fortune and a tiny quest for today.", tint: "bg-butter", icon: "✧" },
+  { href: "/angel-numbers", title: "Angel numbers", text: "Keep seeing 111 or 444? Look up what your repeating number means.", tint: "bg-blush", icon: "✶" },
+  { href: "/dreams", title: "Dream dictionary", text: "Snakes, falling, teeth, an ex. Search what your dream traditionally means.", tint: "bg-lilac", icon: "☁" },
 ];
 ---
 
@@ -49,6 +51,19 @@ const tools = [
   </section>
 
   <div class="mx-auto max-w-[1180px] space-y-10 px-5">
+    <!-- Personal dashboard: today's cosmic weather (shown once a profile is saved) -->
+    <section id="weather" class="weather" aria-labelledby="weather-title" hidden>
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="eyebrow mb-3 !bg-white">✦ Today's cosmic weather</p>
+          <h2 id="weather-title" class="text-3xl md:text-4xl"></h2>
+        </div>
+        <p id="weather-date" class="font-mono text-xs font-bold tracking-[0.18em] text-ink/70 uppercase"></p>
+      </div>
+      <div id="weather-tiles" class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"></div>
+      <p id="weather-affirm" class="affirm mt-4"></p>
+    </section>
+
     <!-- Profile / chart -->
     <section id="profile" class="reveal panel scroll-mt-28">
       <div id="chart-empty">
@@ -96,10 +111,35 @@ const tools = [
       </div>
     </section>
 
+    <!-- Daily reflection -->
+    <section id="reflect" class="reveal panel" aria-labelledby="reflect-title">
+      <p class="eyebrow mb-3 !bg-mint">A little something for you</p>
+      <h2 id="reflect-title" class="text-3xl md:text-4xl">Daily reflection</h2>
+      <div class="mt-6 grid gap-4 lg:grid-cols-3">
+        <div class="tile bg-lilac">
+          <p class="kicker">A question to sit with</p>
+          <p id="reflect-q" class="mt-2 font-display text-xl leading-snug font-bold"></p>
+        </div>
+        <div class="tile bg-peach">
+          <p class="kicker">Tiny challenge</p>
+          <p id="reflect-c" class="mt-2 font-semibold"></p>
+          <label class="mt-3 inline-flex cursor-pointer items-center gap-2 text-sm font-bold">
+            <input id="reflect-done" type="checkbox" class="h-5 w-5 accent-[#d0287a]" /> Done it
+          </label>
+        </div>
+        <div class="tile bg-butter">
+          <label for="reflect-note" class="kicker block">Journal prompt</label>
+          <p id="reflect-p" class="mt-2 font-semibold"></p>
+          <textarea id="reflect-note" rows="3" class="field mt-3 w-full resize-y !rounded-xl text-sm" placeholder="Write a line or two..."></textarea>
+          <p id="reflect-saved" class="mt-1 text-xs font-semibold text-mute">Saved only in this browser.</p>
+        </div>
+      </div>
+    </section>
+
     <!-- Tools -->
     <section class="pt-6">
       <h2 class="mb-6 text-center text-4xl text-cream">Explore the <span class="gold-text italic">corner</span></h2>
-      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {
           tools.map((t, i) => (
             <a href={t.href} class={`reveal tile tile-hover ${t.tint} block p-6`} style={`--d:${i * 60}ms`}>
@@ -112,6 +152,8 @@ const tools = [
         }
       </div>
     </section>
+
+    <p id="reminder" class="mx-auto max-w-2xl pt-4 text-center font-display text-2xl leading-snug text-cream italic md:text-3xl"></p>
   </div>
 </Layout>
 
@@ -129,14 +171,39 @@ const tools = [
   .hero-fan:hover .hc-0 { transform: rotate(-18deg) translate(-14px, 20px); }
   .hero-fan:hover .hc-2 { transform: rotate(18deg) translate(14px, 20px); }
   @keyframes float { 50% { transform: translateY(-16px); } }
+
+  .weather {
+    position: relative; overflow: clip;
+    border: 3px solid #111; border-radius: 26px; padding: 1.75rem;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(255, 255, 255, 0.9), transparent 45%),
+      linear-gradient(125deg, #ffe0f0 0%, #e7dcff 30%, #d4efff 55%, #dcfaea 75%, #fff0cc 100%);
+    box-shadow: 7px 7px 0 #111, 0 30px 60px -30px rgba(208, 40, 122, 0.5);
+  }
+  .weather[hidden] { display: none; }
+  .weather :global(.wtile) {
+    display: flex; flex-direction: column; gap: 0.35rem;
+    border: 2.5px solid #111; border-radius: 18px; padding: 1rem;
+    background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(6px);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .weather :global(a.wtile:hover) { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 #111; }
+  .weather :global(.wbig) { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; line-height: 1.1; }
+  .affirm {
+    border: 2.5px dashed rgba(17, 17, 17, 0.45); border-radius: 18px; padding: 1rem 1.25rem;
+    text-align: center; font-family: var(--font-display); font-style: italic; font-size: clamp(1.25rem, 2.6vw, 1.6rem); font-weight: 600;
+  }
 </style>
 
 <script>
   import {
-    getProfile, firstName, birthParts, profileSign, natalMoon, risingSign, lifePath, personalYear,
+    getProfile, firstName, birthParts, profileSign, natalMoon, risingSign, lifePath, personalYear, seeded, pick,
     horoscope, starRow, moonPhase, moonLongitude, signAtLongitude, moonSVG, greeting, niceDate, store, dayKey, esc, vs,
   } from "../lib/cosmic";
   import { NUMBERS, PERSONAL_YEAR, RISING } from "../data/extras";
+  import { AFFIRMATIONS, QUESTIONS, JOURNAL_PROMPTS, REMINDERS } from "../data/daily";
+  import { QUESTS } from "../data/fortunes";
+  import { cardBackSVG } from "../lib/tarot-art";
   import { DECK } from "../data/tarot";
   import { cardImg } from "../lib/tarot-art";
 
@@ -166,6 +233,8 @@ const tools = [
       $("hero-eyebrow").textContent = "✦ your personal sky";
       $("hero-cta").textContent = "Reveal my chart ✦";
       $("hero-cta").setAttribute("href", "#profile");
+      $("weather").hidden = true;
+      renderReflect(null);
       renderMoon(null);
       renderTarot();
       return;
@@ -231,9 +300,78 @@ const tools = [
       </dl>
       <a href="/horoscopes/${sun.slug}" class="btn mt-6">Tomorrow's ${sun.name} reading →</a>`;
 
+    renderWeather(p, name);
+    renderReflect(p);
     renderMoon(moon.sign.name);
     renderTarot();
   };
+
+  // ---------- Personal dashboard ----------
+  const daySeed = (p: ReturnType<typeof getProfile>, what: string) => seeded(`${what}-${p ? p.name + p.birthday : "guest"}-${dayKey()}`);
+
+  const renderWeather = (p: NonNullable<ReturnType<typeof getProfile>>, name: string) => {
+    const sun = profileSign(p);
+    const h = horoscope(sun);
+    const mp = moonPhase();
+    const saved = store.get<{ date: string; main: { id: string; reversed: boolean } }>("cc-tarot");
+    const card = saved && saved.date === dayKey() ? DECK.find((c) => c.id === saved.main.id) : null;
+    const energy = Math.round((h.stars.love + h.stars.work + h.stars.energy) / 3);
+
+    $("weather").hidden = false;
+    $("weather-title").innerHTML = `${name}'s cosmic corner`;
+    $("weather-date").textContent = niceDate();
+    $("weather-tiles").innerHTML = `
+      <a href="/moon" class="wtile">
+        <span class="kicker">The moon</span>
+        <span class="flex items-center gap-3"><span class="w-11 shrink-0">${moonSVG(mp.age, 44, mp.phase.name)}</span><span class="wbig">${mp.phase.name}</span></span>
+        <span class="text-xs font-semibold text-mute">${Math.round(mp.illumination * 100)}% lit</span>
+      </a>
+      <a href="/horoscopes/${sun.slug}" class="wtile">
+        <span class="kicker">Your energy</span>
+        <span class="wbig">${h.mood}</span>
+        <span class="stars text-sm" aria-label="${energy} of 5">${starRow(energy)}</span>
+      </a>
+      <a href="/tarot" class="wtile">
+        <span class="kicker">Your card</span>
+        <span class="flex items-center gap-3">
+          <span class="w-9 shrink-0 ${card && saved!.main.reversed ? "rotate-180" : ""}">${card ? cardImg(card) : cardBackSVG()}</span>
+          <span class="wbig">${card ? card.name : "Pull today's card"}</span>
+        </span>
+        <span class="text-xs font-semibold text-mute">${card ? (saved!.main.reversed ? card.reversed : card.upright).split(" · ")[0] : "it's waiting for you →"}</span>
+      </a>
+      <div class="wtile">
+        <span class="kicker">Lucky number</span>
+        <span class="wbig !text-4xl">${h.number}</span>
+        <span class="text-xs font-semibold text-mute">lucky colour: ${h.colour}</span>
+      </div>`;
+    $("weather-affirm").textContent = `“${pick(AFFIRMATIONS, daySeed(p, "affirm"))}”`;
+  };
+
+  const renderReflect = (p: ReturnType<typeof getProfile>) => {
+    $("reflect-q").textContent = pick(QUESTIONS, daySeed(p, "q"));
+    $("reflect-c").textContent = pick(QUESTS, daySeed(p, "c"));
+    $("reflect-p").textContent = pick(JOURNAL_PROMPTS, daySeed(p, "p"));
+    $("reminder").textContent = pick(REMINDERS, daySeed(null, "reminder"));
+    const journal = store.get<Record<string, { note?: string; done?: boolean }>>("cc-journal") || {};
+    const today = journal[dayKey()] || {};
+    ($("reflect-note") as HTMLTextAreaElement).value = today.note || "";
+    ($("reflect-done") as HTMLInputElement).checked = !!today.done;
+  };
+
+  // Notes and the challenge tick are kept per day in this browser, like a tiny journal.
+  const saveJournal = (patch: { note?: string; done?: boolean }) => {
+    const journal = store.get<Record<string, { note?: string; done?: boolean }>>("cc-journal") || {};
+    journal[dayKey()] = { ...journal[dayKey()], ...patch };
+    store.set("cc-journal", journal);
+    $("reflect-saved").textContent = "Saved ✓ only in this browser.";
+  };
+  let noteTimer = 0;
+  $("reflect-note").addEventListener("input", (e) => {
+    clearTimeout(noteTimer);
+    const v = (e.target as HTMLTextAreaElement).value;
+    noteTimer = window.setTimeout(() => saveJournal({ note: v }), 400);
+  });
+  $("reflect-done").addEventListener("change", (e) => saveJournal({ done: (e.target as HTMLInputElement).checked }));
 
   const renderMoon = (natal: string | null) => {
     const now = new Date();

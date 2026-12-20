@@ -19,6 +19,9 @@ const T: Dict = {
   "nav.moon": { si: "සඳ", ta: "சந்திரன்" },
   "nav.numbers": { si: "අංක", ta: "எண்கள்" },
   "nav.cookie": { si: "කුකී", ta: "குக்கீ" },
+  "nav.more": { si: "තවත්", ta: "மேலும்" },
+  "nav.angel": { si: "දේවදූත අංක", ta: "தேவதை எண்கள்" },
+  "nav.dreams": { si: "සිහින", ta: "கனவுகள்" },
   "nav.chart": { si: "✦ මගේ කේන්දරය", ta: "✦ என் ஜாதகம்" },
   // Profile form
   "form.name": { si: "ඔබේ මුල් නම", ta: "உங்கள் முதல் பெயர்" },
@@ -48,6 +51,8 @@ const T: Dict = {
   "foot.love": { si: "ආදර ගැළපීම", ta: "காதல் பொருத்தம்" },
   "foot.moon": { si: "සඳ දින දර්ශනය", ta: "சந்திர நாட்காட்டி" },
   "foot.numbers": { si: "සංඛ්‍යා විද්‍යාව", ta: "எண் கணிதம்" },
+  "foot.angel": { si: "දේවදූත අංක", ta: "தேவதை எண்கள்" },
+  "foot.dreams": { si: "සිහින අර්ථ", ta: "கனவு அகராதி" },
   "foot.cookie": { si: "වාසනා කුකී", ta: "அதிர்ஷ்ட குக்கீ" },
   // Notice shown while the readings themselves are English only
   "notice.soon": {

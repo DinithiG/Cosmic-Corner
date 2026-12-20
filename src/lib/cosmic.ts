@@ -2,6 +2,7 @@
 import { SIGNS, HOROSCOPE, sunSign, type Sign } from "../data/signs";
 import { ASPECTS, ELEMENT_PAIRS, MODALITY_PAIRS, modalityKey, PHASES } from "../data/extras";
 import { findCity } from "../data/cities";
+import { sunLongitude, previousNewMoon, upcomingPhases } from "./astro";
 
 // ---------- Storage ----------
 export const store = {
@@ -75,19 +76,20 @@ export const starRow = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
 
 // ---------- Moon ----------
 const SYNODIC = 29.530588853;
-const KNOWN_NEW_MOON = 2451550.26; // 6 Jan 2000, 18:14 UTC
 export const julian = (date: Date) => date.getTime() / 86400000 + 2440587.5;
 const rad = Math.PI / 180;
 const norm = (x: number) => ((x % 360) + 360) % 360;
 
+// Phase from the real angle between the Moon and the Sun, with true new and full moon times (see astro.ts).
 export const moonPhase = (date = new Date()) => {
-  const age = (((julian(date) - KNOWN_NEW_MOON) % SYNODIC) + SYNODIC) % SYNODIC;
-  const illumination = (1 - Math.cos((2 * Math.PI * age) / SYNODIC)) / 2;
-  const index = Math.floor((age / SYNODIC) * 8 + 0.5) % 8;
-  const day = 86400000;
-  const nextFull = new Date(date.getTime() + ((age < SYNODIC / 2 ? SYNODIC / 2 : SYNODIC * 1.5) - age) * day);
-  const nextNew = new Date(date.getTime() + (SYNODIC - age) * day);
-  return { age, illumination, index, phase: PHASES[index], nextFull, nextNew };
+  const elong = norm(moonLongitude(date) - sunLongitude(date));
+  const illumination = (1 - Math.cos(elong * rad)) / 2;
+  const index = Math.floor(elong / 45 + 0.5) % 8;
+  const age = (date.getTime() - previousNewMoon(date).getTime()) / 86400000;
+  const next = upcomingPhases(date, 2);
+  const nextFull = next.find((e) => e.type === "full")!.date;
+  const nextNew = next.find((e) => e.type === "new")!.date;
+  return { age, elong, illumination, index, phase: PHASES[index], nextFull, nextNew };
 };
 
 // Moon's ecliptic longitude (accurate to well under a degree), from the main lunar terms.

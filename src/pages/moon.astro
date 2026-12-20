@@ -25,6 +25,25 @@ import PageHeader from "@components/PageHeader.astro";
       <p class="mt-4 text-xs text-mute">Moon signs are worked out for midday in your time zone. The moon changes sign every two to three days.</p>
     </section>
 
+    <section class="panel" aria-labelledby="up-title">
+      <p class="eyebrow mb-3 !bg-butter">Coming up</p>
+      <h2 id="up-title" class="text-3xl md:text-4xl">Full moons, new moons &amp; sky events</h2>
+      <p class="mt-1 max-w-2xl text-sm text-mute">Exact times in your time zone, worked out in your browser from standard astronomy formulas. Eclipses are listed when they happen somewhere on Earth.</p>
+      <div class="mt-6 grid gap-8 lg:grid-cols-[1.4fr_1fr]">
+        <ol id="upcoming" class="space-y-2"></ol>
+        <div class="space-y-4">
+          <div class="tile bg-lilac">
+            <p class="kicker">Eclipses ahead</p>
+            <ul id="eclipses" class="mt-2 space-y-2 text-sm"></ul>
+          </div>
+          <div class="tile bg-mint">
+            <p class="kicker">Solstices &amp; equinoxes</p>
+            <ul id="seasons" class="mt-2 space-y-2 text-sm"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section>
       <h2 class="mb-6 text-center text-4xl text-cream">The eight <span class="gold-text italic">phases</span></h2>
       <div id="phases" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4"></div>
@@ -35,9 +54,50 @@ import PageHeader from "@components/PageHeader.astro";
 <script>
   import { PHASES } from "../data/extras";
   import { moonPhase, moonLongitude, signAtLongitude, moonSVG, natalMoon, getProfile, firstName, SYNODIC_MONTH, esc, vs } from "../lib/cosmic";
+  import { upcomingPhases, seasons, moonDistanceKm, sunLongitude } from "../lib/astro";
 
   const $ = (id: string) => document.getElementById(id)!;
   const fmt = (d: Date) => d.toLocaleDateString(undefined, { weekday: "short", month: "long", day: "numeric" });
+  const fmtT = (d: Date) =>
+    d.toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", year: d.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined, hour: "numeric", minute: "2-digit" });
+
+  // Live countdowns
+  const tick = () => {
+    document.querySelectorAll<HTMLElement>("[data-cd]").forEach((el) => {
+      const ms = Math.max(0, Number(el.dataset.cd) - Date.now());
+      const d = Math.floor(ms / 86400000), h = Math.floor((ms / 3600000) % 24), m = Math.floor((ms / 60000) % 60);
+      el.textContent = d ? `${d}d ${h}h ${m}m` : `${h}h ${m}m`;
+    });
+  };
+  setInterval(tick, 30000);
+
+  // Upcoming events
+  const paintUpcoming = () => {
+    const now = new Date();
+    const events = upcomingPhases(now, 12);
+    $("upcoming").innerHTML = events.map((e) => {
+      const sign = signAtLongitude(e.type === "full" ? sunLongitude(e.date) + 180 : sunLongitude(e.date));
+      const km = moonDistanceKm(e.date);
+      const tags = [
+        e.eclipse ? `<span class="chip !bg-ink !text-white">${e.eclipse.type}</span>` : "",
+        e.type === "full" && km < 362000 ? `<span class="chip bg-butter">Supermoon</span>` : "",
+        e.type === "full" && km > 404000 ? `<span class="chip bg-sky">Micromoon</span>` : "",
+      ].join("");
+      return `<li class="flex items-center gap-4 rounded-2xl border-[2.5px] border-ink bg-white p-3">
+        <span class="w-11 shrink-0">${moonSVG(e.type === "full" ? SYNODIC_MONTH / 2 : 0.01, 44)}</span>
+        <span class="min-w-0 flex-1">
+          <span class="block font-display text-lg font-bold">${e.type === "full" ? "Full moon" : "New moon"} in ${vs(sign.glyph)} ${sign.name}</span>
+          <span class="block text-sm text-mute">${fmtT(e.date)}</span>
+        </span>
+        <span class="hidden flex-wrap justify-end gap-1 sm:flex">${tags}</span>
+      </li>`;
+    }).join("");
+    const ecl = upcomingPhases(now, 60).filter((e) => e.eclipse).slice(0, 5);
+    $("eclipses").innerHTML = ecl.map((e) => `<li><span class="font-bold">${e.eclipse!.type}</span><br><span class="text-mute">${fmtT(e.date)}</span></li>`).join("");
+    const y = now.getFullYear();
+    const seas = [...seasons(y), ...seasons(y + 1)].filter((s) => s.date > now).slice(0, 4);
+    $("seasons").innerHTML = seas.map((s) => `<li><span class="font-bold">${s.name}</span><br><span class="text-mute">${fmtT(s.date)}</span></li>`).join("");
+  };
 
   // Today
   const paintToday = () => {
@@ -51,13 +111,17 @@ import PageHeader from "@components/PageHeader.astro";
       <div>
         <p class="kicker">Tonight · ${fmt(now)}</p>
         <h2 class="mt-1 text-5xl">${mp.phase.name}</h2>
-        <p class="mt-2 font-semibold text-mute">${Math.round(mp.illumination * 100)}% illuminated · day ${Math.floor(mp.age) + 1} of ${SYNODIC_MONTH.toFixed(1)}</p>
+        <p class="mt-2 font-semibold text-mute">${(mp.illumination * 100).toFixed(1)}% illuminated · ${mp.elong < 180 ? "waxing" : "waning"} · day ${Math.floor(mp.age) + 1} of the lunar cycle</p>
+        <div class="mt-4 grid grid-cols-2 gap-3">
+          <div class="countdown"><p class="kicker">Full moon in</p><p class="cd-num" data-cd="${mp.nextFull.getTime()}"></p><p class="text-xs font-semibold text-mute">${fmtT(mp.nextFull)}</p></div>
+          <div class="countdown"><p class="kicker">New moon in</p><p class="cd-num" data-cd="${mp.nextNew.getTime()}"></p><p class="text-xs font-semibold text-mute">${fmtT(mp.nextNew)}</p></div>
+        </div>
         <p class="mt-4 text-lg leading-relaxed">${mp.phase.text}</p>
         <div class="mt-5 grid gap-3 sm:grid-cols-2">
           <div class="tile bg-lilac"><p class="kicker">Moon in ${vs(sign.glyph)} ${sign.name}</p><p class="mt-1.5 text-sm leading-relaxed">${sign.moonToday}</p></div>
           <div class="tile bg-butter"><p class="kicker">Tonight's ritual</p><p class="mt-1.5 text-sm leading-relaxed">${mp.phase.ritual}</p></div>
         </div>
-        <p class="mt-4 text-sm font-semibold">Next full moon: ${fmt(mp.nextFull)} · Next new moon: ${fmt(mp.nextNew)}</p>
+        <p class="mt-4 text-sm font-semibold">The moon is about ${Math.round(moonDistanceKm(now)).toLocaleString()} km away tonight.</p>
         ${natal ? `<p class="mt-3 rounded-xl border-2 border-ink bg-blush p-3 text-sm"><strong>${esc(firstName(p) || "You")}, your moon is in ${natal.sign.name}${natal.alt ? ` (or ${natal.alt.name})` : ""}.</strong> ${natal.sign.moon}</p>` : `<p class="mt-3 text-sm"><a href="/#profile" class="font-bold underline">Add your birthday</a> to find your own moon sign.</p>`}
       </div>`;
   };
@@ -72,15 +136,15 @@ import PageHeader from "@components/PageHeader.astro";
     const lead = (new Date(y, m, 1).getDay() + 6) % 7;
     const today = new Date();
     let html = "<span></span>".repeat(lead);
-    const q = SYNODIC_MONTH / 4;
     for (let d = 1; d <= days; d++) {
       const date = new Date(y, m, d, 12);
       const mp = moonPhase(date);
       const sign = signAtLongitude(moonLongitude(date));
       const isToday = date.toDateString() === today.toDateString();
       // Flag the day the exact new moon, first quarter, full moon or last quarter falls on.
-      const a0 = moonPhase(new Date(y, m, d)).age, a1 = moonPhase(new Date(y, m, d + 1)).age;
-      const crossed = a1 < a0 ? 0 : Math.floor(a1 / q) !== Math.floor(a0 / q) ? Math.floor(a1 / q) : -1;
+      const el = (t: Date) => (((moonLongitude(t) - sunLongitude(t)) % 360) + 360) % 360;
+      const e0 = el(new Date(y, m, d)), e1 = el(new Date(y, m, d + 1));
+      const crossed = e1 < e0 ? 0 : Math.floor(e1 / 90) !== Math.floor(e0 / 90) ? Math.floor(e1 / 90) : -1;
       const key = crossed >= 0 ? PHASES[crossed * 2].name : "";
       html += `<div class="flex flex-col items-center rounded-xl border-2 ${isToday ? "border-ink bg-gold" : key ? "border-ink bg-white" : "border-ink/15 bg-white/60"} px-0.5 py-1.5 sm:py-2.5" title="${mp.phase.name}, moon in ${sign.name}">
         <span class="text-xs font-extrabold">${d}</span>
@@ -107,5 +171,12 @@ import PageHeader from "@components/PageHeader.astro";
 
   paintToday();
   paintCal();
-  window.addEventListener("cc-profile", paintToday);
+  paintUpcoming();
+  tick();
+  window.addEventListener("cc-profile", () => { paintToday(); tick(); });
 </script>
+
+<style is:global>
+  .countdown { border: 2.5px solid #111; border-radius: 16px; background: #fff; padding: 0.75rem 1rem; box-shadow: 3px 3px 0 #111; }
+  .cd-num { margin-top: 0.15rem; font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+</style>

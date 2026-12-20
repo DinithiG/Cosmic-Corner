@@ -360,3 +360,13 @@ h3 {
   .panel, .tile { box-shadow: none !important; break-inside: avoid; }
   .reveal { opacity: 1 !important; transform: none !important; }
 }
+
+/* Share image preview, shown on phones that can't open the share sheet */
+.share-preview {
+  margin: auto; max-width: min(92vw, 440px); max-height: 92vh; padding: 1rem; border: 3px solid #111; border-radius: 1.5rem;
+  background: #fdf1f7; box-shadow: 6px 6px 0 #111; text-align: center;
+}
+.share-preview::backdrop { background: rgba(17, 17, 17, 0.6); }
+.share-preview img { display: block; width: 100%; height: auto; max-height: 68vh; object-fit: contain; border-radius: 0.75rem; }
+.share-preview p { margin: 0.75rem 0; font-size: 0.85rem; font-weight: 700; }
+.share-preview-btns { display: flex; justify-content: center; gap: 0.5rem; }

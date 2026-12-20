@@ -59,6 +59,12 @@ const drawText = (ctx: CanvasRenderingContext2D, text: string, x: number, y: num
   return y + lines.length * lh;
 };
 
+// Shrink a single line's font until it fits the width.
+const fitFont = (ctx: CanvasRenderingContext2D, text: string, width: number, weight: string, size: number, family: string, min = 16) => {
+  ctx.font = `${weight} ${size}px ${family}`;
+  while (ctx.measureText(text).width > width && size > min) { size -= 1; ctx.font = `${weight} ${size}px ${family}`; }
+};
+
 const logo = (ctx: CanvasRenderingContext2D, x: number, y: number, s: number) => {
   ctx.save();
   ctx.translate(x, y);
@@ -115,8 +121,9 @@ export const drawShareCard = async (c: ShareCard) => {
   ctx.fillStyle = c.tint || "#ffe27a"; ctx.fillRect(cx, cy, cw, 86);
   ctx.restore();
   ctx.beginPath(); ctx.moveTo(cx, cy + 86); ctx.lineTo(cx + cw, cy + 86); ctx.lineWidth = 6; ctx.stroke();
-  ctx.fillStyle = INK; ctx.font = `800 28px ${SANS}`; ctx.textAlign = "center";
+  ctx.fillStyle = INK; ctx.textAlign = "center";
   ctx.letterSpacing = "6px";
+  fitFont(ctx, c.kicker.toUpperCase(), cw - 80, "800", 28, SANS, 18);
   ctx.fillText(c.kicker.toUpperCase(), W / 2, cy + 55);
   ctx.letterSpacing = "0px";
 
@@ -130,7 +137,8 @@ export const drawShareCard = async (c: ShareCard) => {
   const inner = cw - 120;
 
   if (c.name) {
-    ctx.fillStyle = "#d0287a"; ctx.font = `800 26px ${SANS}`; ctx.letterSpacing = "4px"; ctx.textAlign = "center";
+    ctx.fillStyle = "#d0287a"; ctx.letterSpacing = "4px"; ctx.textAlign = "center";
+    fitFont(ctx, c.name.toUpperCase(), inner, "800", 26, SANS, 16);
     ctx.fillText(c.name.toUpperCase(), W / 2, y); ctx.letterSpacing = "0px";
     y += c.images?.length ? 30 : 90;
   } else if (!c.images?.length) y += 50;
@@ -230,10 +238,18 @@ export const drawShareCard = async (c: ShareCard) => {
     }
   }
 
-  // Centre the content vertically in the space below the tab
+  // Centre the content vertically in the space below the tab. If it is too tall, shrink it to fit,
+  // and clip to the inside of the card so nothing can ever spill over the border or footer.
   const used = y - top;
-  const room = cy + ch - 50 - top;
-  main.drawImage(layer, 0, Math.max(0, (room - used) / 2));
+  const room = cy + ch - 40 - top;
+  main.save();
+  rounded(main, cx + 6, cy + 92, cw - 12, ch - 98, 38); main.clip();
+  if (used <= room) main.drawImage(layer, 0, (room - used) / 2);
+  else {
+    const k = room / used;
+    main.drawImage(layer, 0, top, W, used, (W - W * k) / 2, top, W * k, room);
+  }
+  main.restore();
   ctx = main;
 
   // Sparkles and footer
@@ -248,17 +264,50 @@ export const drawShareCard = async (c: ShareCard) => {
   return cv;
 };
 
+// A simple overlay with the finished image, for phones that can't open the share sheet.
+const preview = (blob: Blob, name: string) => {
+  const url = URL.createObjectURL(blob);
+  const d = document.createElement("dialog");
+  d.className = "share-preview";
+  d.setAttribute("aria-label", "Your image");
+  d.innerHTML = `
+    <img src="${url}" alt="Your Cosmic Corner image" />
+    <p>Press and hold the image to save or share it.</p>
+    <div class="share-preview-btns">
+      <a class="btn btn-gold" href="${url}" download="${name}">Download</a>
+      <button type="button" class="btn">Close</button>
+    </div>`;
+  const close = () => { d.close(); d.remove(); URL.revokeObjectURL(url); };
+  d.querySelector("button")!.addEventListener("click", close);
+  d.addEventListener("click", (e) => { if (e.target === d) close(); });
+  d.addEventListener("cancel", close);
+  document.body.append(d);
+  d.showModal();
+};
+
 // Share on phones (share sheet with the image), download everywhere else.
 export const shareCard = async (c: ShareCard, button?: HTMLButtonElement) => {
-  const label = button?.textContent;
+  const label = button?.innerHTML;
   if (button) { button.disabled = true; button.textContent = "Making your image…"; }
   try {
     const cv = await drawShareCard(c);
     const blob: Blob = await new Promise((r) => cv.toBlob((b) => r(b!), "image/png"));
     const file = new File([blob], `${c.filename}.png`, { type: "image/png" });
     const touch = matchMedia("(pointer: coarse)").matches;
+    let done = "Saved ✓";
     if (touch && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: c.title }).catch(() => {});
+      try {
+        await navigator.share({ files: [file], title: c.title });
+        done = "Shared ✓";
+      } catch (err) {
+        // Cancelled by the person: nothing to do. Refused by the browser (some phones only allow sharing
+        // straight after a tap): show the image so it can be saved with a long press.
+        if ((err as DOMException)?.name === "AbortError") done = label ? "" : "Share";
+        else { preview(blob, file.name); done = "Ready ✓"; }
+      }
+    } else if (touch) {
+      preview(blob, file.name);
+      done = "Ready ✓";
     } else {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -267,11 +316,11 @@ export const shareCard = async (c: ShareCard, button?: HTMLButtonElement) => {
       a.click();
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     }
-    if (button) button.textContent = "Saved ✓";
+    if (button && done) button.textContent = done;
   } catch {
     if (button) button.textContent = "Could not make the image";
   } finally {
-    if (button) setTimeout(() => { button.disabled = false; button.textContent = label ?? "Share"; }, 1800);
+    if (button) setTimeout(() => { button.disabled = false; if (label) button.innerHTML = label; else button.textContent = "Share"; }, 1800);
   }
 };
 

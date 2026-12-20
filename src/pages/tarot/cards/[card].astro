@@ -1,0 +1,114 @@
+---
+// One page per tarot card: what it means upright and reversed, in love and at work.
+import Layout from "@layouts/Layout.astro";
+import { DECK, SUITS, cardSlug, type TarotCard } from "../../../data/tarot";
+import { cardImg } from "../../../lib/tarot-art";
+
+export function getStaticPaths() {
+  return DECK.map((card, i) => ({ params: { card: cardSlug(card) }, props: { card, i } }));
+}
+
+const { card, i } = Astro.props as { card: TarotCard; i: number };
+const prev = DECK[(i + DECK.length - 1) % DECK.length];
+const next = DECK[(i + 1) % DECK.length];
+const suitKey = card.arcana === "minor" ? (card.id.split("-")[0] as keyof typeof SUITS) : null;
+const suit = suitKey ? SUITS[suitKey] : null;
+const family = DECK.filter((c) => (suitKey ? c.id.startsWith(suitKey + "-") : c.arcana === "major"));
+const plain = (s: string) => s.replace(/ · /g, ", ");
+const kind = suit ? `${suit.name}, minor arcana · ${suit.element}` : `Major arcana · card ${card.label}`;
+const site = Astro.site!;
+const url = new URL(`/tarot/cards/${cardSlug(card)}`, site).href;
+
+const description = `${card.name} tarot card meaning. Upright: ${plain(card.upright)}. Reversed: ${plain(card.reversed)}. What it says about love, work and today.`;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      headline: `${card.name} tarot card meaning`,
+      description,
+      image: new URL(`/cards/${card.id}.jpg`, site).href,
+      url,
+      publisher: { "@type": "Organization", name: "Cosmic Corner", url: site.href },
+    },
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Tarot", item: new URL("/tarot", site).href },
+        { "@type": "ListItem", position: 2, name: "The deck", item: new URL("/tarot/deck", site).href },
+        { "@type": "ListItem", position: 3, name: card.name, item: url },
+      ],
+    },
+  ],
+};
+---
+
+<Layout
+  title={`${card.name} tarot meaning: upright, reversed, love and work`}
+  description={description}
+  image={`/cards/${card.id}.jpg`}
+  imageAlt={`The ${card.name} tarot card from the 1909 Rider-Waite-Smith deck`}
+  type="article"
+  jsonLd={jsonLd}
+>
+  <div class="mx-auto max-w-[1180px] px-5 pt-10 md:pt-14">
+    <nav aria-label="Breadcrumb" class="text-sm font-bold text-star">
+      <a href="/tarot" class="underline">Tarot</a> <span aria-hidden="true">›</span>
+      <a href="/tarot/deck" class="underline">The deck</a> <span aria-hidden="true">›</span>
+      <span aria-current="page">{card.name}</span>
+    </nav>
+
+    <section class="mt-6 grid items-start gap-10 md:grid-cols-[minmax(0,300px)_1fr]">
+      <figure class="mx-auto w-full max-w-[300px]">
+        <div class="card-art" set:html={cardImg(card).replace('loading="lazy"', 'loading="eager"')} />
+        <figcaption class="mt-3 text-center text-xs text-star">Rider-Waite-Smith deck, Pamela Colman Smith, 1909</figcaption>
+      </figure>
+      <div>
+        <p class="eyebrow mb-4">✦ {kind}</p>
+        <h1 class="font-display text-5xl leading-[1.05] text-cream md:text-6xl">{card.name}</h1>
+        <div class="mt-5 grid gap-3 sm:grid-cols-2">
+          <div class="tile bg-butter"><p class="kicker">Upright</p><p class="mt-1 font-semibold">{plain(card.upright)}</p></div>
+          <div class="tile bg-lilac"><p class="kicker">Reversed</p><p class="mt-1 font-semibold">{plain(card.reversed)}</p></div>
+        </div>
+        <div class="panel mt-6">
+          <h2 class="text-2xl md:text-3xl">What {card.name} means</h2>
+          <p class="mt-3 text-lg leading-relaxed">{plain(card.message)}</p>
+          <h2 class="mt-7 text-2xl md:text-3xl">{card.name} reversed</h2>
+          <p class="mt-3 leading-relaxed">{plain(card.shadow)}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-10 grid gap-5 md:grid-cols-3" aria-label="Readings by topic">
+      <div class="tile bg-blush"><h2 class="kicker">{card.name} in love</h2><p class="mt-2 leading-relaxed">{card.love}</p></div>
+      <div class="tile bg-sky"><h2 class="kicker">{card.name} at work</h2><p class="mt-2 leading-relaxed">{card.work}</p></div>
+      <div class="tile bg-mint"><h2 class="kicker">Advice</h2><p class="mt-2 leading-relaxed">{card.advice}</p></div>
+    </section>
+
+    <section class="tile tile-night mt-5 p-6">
+      <h2 class="kicker !text-gold">A question to sit with</h2>
+      <p class="mt-1.5 font-display text-xl italic">“{card.question}”</p>
+    </section>
+
+    <section class="panel mt-10">
+      <h2 class="text-2xl md:text-3xl">{suit ? `More from the suit of ${suit.name}` : "More of the major arcana"}</h2>
+      <p class="mt-2 leading-relaxed text-mute">{suit ? suit.domain : "Twenty-two big life themes, from the Fool's first step to the World's completion."}</p>
+      <ul class="mt-4 flex flex-wrap gap-2">
+        {family.map((c) => (
+          <li>{c.id === card.id ? <span class="chip !bg-ink !text-white" aria-current="page">{c.name}</span> : <a href={`/tarot/cards/${cardSlug(c)}`} class="chip hover:!bg-blush">{c.name}</a>}</li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="mt-10 flex flex-wrap items-center justify-between gap-4">
+      <a href={`/tarot/cards/${cardSlug(prev)}`} class="btn">← {prev.name}</a>
+      <a href="/tarot" class="btn btn-gold">Pull your own card ✦</a>
+      <a href={`/tarot/cards/${cardSlug(next)}`} class="btn">{next.name} →</a>
+    </section>
+    <p class="mt-8 text-center text-xs text-star">Tarot is for reflection and fun, not a prediction of the future.</p>
+  </div>
+</Layout>
+
+<style>
+  .card-art :global(img) { display: block; width: 100%; height: auto; border: 3px solid #111; border-radius: 16px; box-shadow: 7px 7px 0 #111; }
+</style>

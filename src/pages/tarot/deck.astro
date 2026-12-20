@@ -1,7 +1,7 @@
 ---
 import Layout from "@layouts/Layout.astro";
 import PageHeader from "@components/PageHeader.astro";
-import { DECK, SUITS } from "../../data/tarot";
+import { DECK, SUITS, cardSlug } from "../../data/tarot";
 import { cardImg } from "../../lib/tarot-art";
 
 const groups = [
@@ -10,7 +10,7 @@ const groups = [
 ];
 ---
 
-<Layout title="The full deck" description="All 78 cards of the classic Rider-Waite-Smith tarot deck, with what each one means upright and reversed.">
+<Layout title="Tarot card meanings: all 78 cards" description="All 78 cards of the classic Rider-Waite-Smith tarot deck, with what each one means upright and reversed, in love and at work.">
   <PageHeader eyebrow="all 78 cards" title={`The <span class="gold-text italic">deck</span>`} intro="The classic Rider-Waite-Smith deck, painted by Pamela Colman Smith in 1909. Tap a card to flip it and read what it means, and tap the heart to save your favourites.">
     <form id="deck-search" class="mx-auto mt-7 max-w-md" role="search">
       <label for="deck-q" class="sr-only">Search the cards</label>
@@ -48,6 +48,7 @@ const groups = [
                   </span>
                 </span>
               </button>
+              <a href={`/tarot/cards/${cardSlug(c)}`} class="deck-link">Full meaning <span aria-hidden="true">→</span><span class="sr-only"> of {c.name}</span></a>
               <button type="button" class="deck-fav" data-fav={c.id} aria-pressed="false" aria-label={`Favourite ${c.name}`} title="Favourite"></button>
               </div>
             ))}
@@ -60,6 +61,8 @@ const groups = [
 
 <style>
   .deck-chip { cursor: pointer; box-shadow: 2px 2px 0 #111; }
+  .deck-link { display: block; margin-top: 0.5rem; text-align: center; font-size: 0.75rem; font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
+  .deck-link:hover { color: var(--color-rose); }
   .deck-chip[aria-pressed="true"] { background: #111; color: #fff; }
   .deck-fav {
     position: absolute; top: -8px; right: -8px; z-index: 5; display: grid; place-items: center;

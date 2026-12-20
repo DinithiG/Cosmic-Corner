@@ -14,7 +14,7 @@ import ProfileForm from "@components/ProfileForm.astro";
       <ProfileForm id="num-form" compact />
     </section>
 
-    <section id="num-cards" class="grid gap-6 md:grid-cols-3"></section>
+    <section id="num-cards" class="grid gap-6 md:grid-cols-2 lg:grid-cols-3"></section>
 
     <section id="num-cycles" class="panel" hidden>
       <div class="flex flex-wrap items-end justify-between gap-3">
@@ -134,7 +134,7 @@ import ProfileForm from "@components/ProfileForm.astro";
       <p class="kicker">${kicker}</p>
       <div class="mt-3 flex items-center gap-4">
         <span class="grid h-20 w-20 shrink-0 place-items-center rounded-full border-[3px] border-ink bg-indigo font-display text-4xl font-bold text-gold shadow-[3px_3px_0_#111]">${n}</span>
-        <div><p class="font-display text-2xl font-bold">${info.title}</p><p class="text-xs text-mute">${how}</p></div>
+        <div class="min-w-0"><p class="font-display text-2xl font-bold [overflow-wrap:anywhere]">${info.title}</p><p class="text-xs text-mute">${how}</p></div>
       </div>
       <p class="mt-4 leading-relaxed">${info.text}</p>
       <p class="mt-3 text-sm"><strong>Gift:</strong> ${info.gift}</p>

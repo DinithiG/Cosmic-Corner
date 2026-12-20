@@ -1,5 +1,5 @@
 // Tarot page: shuffle, pick, read, save to the journal, favourite and share.
-import { DECK, type TarotCard } from "../data/tarot";
+import { DECK, cardSlug, type TarotCard } from "../data/tarot";
 import { cardImg, cardBackSVG } from "../lib/tarot-art";
 import { store, dayKey, niceDate, pick, shuffle, getProfile, firstName, esc } from "../lib/cosmic";
 import { spreadByKey, saveReading, getReadings, updateNote, deleteReading, clearReadings, isFav, toggleFav, HEART, getDaily, type Daily, type Pull, type Reading } from "../lib/tarot-store";
@@ -107,6 +107,7 @@ const renderDaily = (daily: Daily) => {
           <p class="mt-1 text-xs text-mute">${kindText(card)}</p>
           <p class="mt-4 text-lg leading-relaxed">${card.message}</p>
           ${rev ? `<p class="mt-3 rounded-xl border-2 border-ink bg-blush p-3 text-sm leading-relaxed"><strong>Reversed today.</strong> ${card.shadow}</p>` : ""}
+          <a href="/tarot/cards/${cardSlug(card)}" class="mt-3 inline-block text-sm font-extrabold underline">Everything about ${card.name} →</a>
         </div>
       </div>
       <div class="mt-7 grid gap-4 sm:grid-cols-3">

@@ -386,6 +386,9 @@ const minors: TarotCard[] = SUIT_ORDER.flatMap((suit) =>
   }),
 );
 
+// Readable page address for a card, e.g. "three-of-cups".
+export const cardSlug = (c: { name: string }) => c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
 export const DECK: TarotCard[] = [
   ...MAJORS.map(({ n, ...m }) => ({ ...m, id: `major-${n}`, arcana: "major" as const, label: ROMAN[n] })),
   ...minors,

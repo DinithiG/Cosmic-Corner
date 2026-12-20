@@ -1,5 +1,6 @@
 // Tarot favourites and reading history, kept in this browser only.
-import { store, dayKey } from "./cosmic";
+import { store, dayKey, isObj } from "./cosmic";
+import { DECK } from "../data/tarot";
 
 export type Pull = { id: string; reversed: boolean };
 export interface Reading {
@@ -51,7 +52,7 @@ export const SPREADS: SpreadDef[] = [
 export const spreadByKey = new Map(SPREADS.map((s) => [s.key, s]));
 
 // ---------- Favourites ----------
-export const getFavs = () => new Set(store.get<string[]>("cc-favs") || []);
+export const getFavs = () => new Set(store.list<string>("cc-favs", (x) => typeof x === "string"));
 export const isFav = (id: string) => getFavs().has(id);
 export const toggleFav = (id: string) => {
   const f = getFavs();
@@ -65,7 +66,18 @@ export const HEART = (on: boolean) =>
 
 // ---------- Reading history ----------
 const MAX = 120;
-export const getReadings = () => store.get<Reading[]>("cc-readings") || [];
+const CARD_IDS = new Set(DECK.map((c) => c.id));
+const isPull = (x: unknown) => isObj(x) && typeof x.id === "string" && CARD_IDS.has(x.id);
+const isReading = (x: unknown) =>
+  isObj(x) && typeof x.id === "string" && typeof x.date === "string" && typeof x.spread === "string" && Array.isArray(x.cards) && x.cards.every(isPull);
+export const getReadings = () => store.list<Reading>("cc-readings", isReading);
+
+// Today's card of the day, if one was pulled and saved properly.
+export type Daily = { date: string; main: Pull; clarifier?: Pull };
+export const getDaily = (): Daily | null => {
+  const v = store.get<unknown>("cc-tarot");
+  return isObj(v) && typeof v.date === "string" && isPull(v.main) && (v.clarifier === undefined || isPull(v.clarifier)) ? (v as Daily) : null;
+};
 const putReadings = (r: Reading[]) => store.set("cc-readings", r.slice(0, MAX));
 
 export const saveReading = (r: Omit<Reading, "id" | "date" | "time"> & { id?: string }) => {

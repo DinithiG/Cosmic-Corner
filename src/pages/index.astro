@@ -214,6 +214,7 @@ const tools = [
   } from "../lib/cosmic";
   import { NUMBERS, PERSONAL_YEAR, PERSONAL_MONTH, RISING } from "../data/extras";
   import { chineseSign } from "../data/chinese";
+  import { getDaily } from "../lib/tarot-store";
   import { AFFIRMATIONS, QUESTIONS, JOURNAL_PROMPTS, REMINDERS } from "../data/daily";
   import { QUESTS } from "../data/fortunes";
   import { cardBackSVG } from "../lib/tarot-art";
@@ -236,6 +237,9 @@ const tools = [
     $("edit-profile").setAttribute("aria-expanded", String(open));
   };
 
+  // The guest hero text, so it can be put back after someone clears their details.
+  const guestHero = { title: $("hero-title").innerHTML, sub: $("hero-sub").textContent, today: $("today-horoscope").innerHTML };
+
   const render = () => {
     const p = getProfile();
     $("chart-empty").hidden = !!p;
@@ -244,6 +248,9 @@ const tools = [
 
     if (!p) {
       $("hero-eyebrow").textContent = "✦ your personal sky";
+      $("hero-title").innerHTML = guestHero.title;
+      $("hero-sub").textContent = guestHero.sub;
+      $("today-horoscope").innerHTML = guestHero.today;
       $("hero-cta").textContent = "Reveal my chart ✦";
       $("hero-cta").setAttribute("href", "#profile");
       renderWeather(null, "");
@@ -331,7 +338,7 @@ const tools = [
     $("weather-date").textContent = niceDate();
     $("weather-affirm").textContent = `“${pick(AFFIRMATIONS, daySeed(p, "affirm"))}”`;
     if (!p) {
-      const saved = store.get<{ date: string; main: { id: string; reversed: boolean } }>("cc-tarot");
+      const saved = getDaily();
       const card = saved && saved.date === dayKey() ? DECK.find((c) => c.id === saved.main.id) : null;
       $("weather-title").textContent = "Today's forecast";
       $("weather-tiles").innerHTML = `
@@ -362,7 +369,7 @@ const tools = [
     }
     const sun = profileSign(p);
     const h = horoscope(sun);
-    const saved = store.get<{ date: string; main: { id: string; reversed: boolean } }>("cc-tarot");
+    const saved = getDaily();
     const card = saved && saved.date === dayKey() ? DECK.find((c) => c.id === saved.main.id) : null;
     const energy = Math.round((h.stars.love + h.stars.work + h.stars.energy) / 3);
 
@@ -398,7 +405,7 @@ const tools = [
     $("reflect-c").textContent = pick(QUESTS, daySeed(p, "c"));
     $("reflect-p").textContent = pick(JOURNAL_PROMPTS, daySeed(p, "p"));
     $("reminder").textContent = pick(REMINDERS, daySeed(null, "reminder"));
-    const journal = store.get<Record<string, { note?: string; done?: boolean }>>("cc-journal") || {};
+    const journal = store.record<{ note?: string; done?: boolean }>("cc-journal");
     const today = journal[dayKey()] || {};
     ($("reflect-note") as HTMLTextAreaElement).value = today.note || "";
     ($("reflect-done") as HTMLInputElement).checked = !!today.done;
@@ -406,7 +413,7 @@ const tools = [
 
   // Notes and the challenge tick are kept per day in this browser, like a tiny journal.
   const saveJournal = (patch: { note?: string; done?: boolean }) => {
-    const journal = store.get<Record<string, { note?: string; done?: boolean }>>("cc-journal") || {};
+    const journal = store.record<{ note?: string; done?: boolean }>("cc-journal");
     journal[dayKey()] = { ...journal[dayKey()], ...patch };
     store.set("cc-journal", journal);
     $("reflect-saved").textContent = "Saved ✓ only in this browser.";
@@ -440,7 +447,7 @@ const tools = [
   };
 
   const renderTarot = () => {
-    const saved = store.get<{ date: string; main: { id: string; reversed: boolean } }>("cc-tarot");
+    const saved = getDaily();
     const card = saved && saved.date === dayKey() ? DECK.find((c) => c.id === saved.main.id) : null;
     $("today-tarot").innerHTML = card
       ? `<p class="eyebrow mb-3 !bg-lilac">Your card today</p>

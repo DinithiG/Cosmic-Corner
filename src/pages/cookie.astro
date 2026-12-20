@@ -320,7 +320,7 @@ const ICONS: Record<string, string> = {
   let current: { text: string; flavour: string; nums: number[] } | null = null;
   const chips = [...document.querySelectorAll<HTMLButtonElement>(".flavour")];
   let flavour = "mix";
-  let opened = store.get<number>("cc-cookies") || 0;
+  let opened = store.num("cc-cookies");
   const no = $("cookie-no");
   const showCount = () => {
     no.textContent = String(opened + 1).padStart(3, "0");
@@ -332,7 +332,7 @@ const ICONS: Record<string, string> = {
   const nextFortune = () => {
     const pool = flavour === "mix" ? ALL : ALL.filter((f) => f.flavour.key === flavour);
     // Avoid repeats until every fortune in this flavour has been seen.
-    let seen = new Set(store.get<string[]>("cc-seen") || []);
+    let seen = new Set(store.list<string>("cc-seen", (x) => typeof x === "string"));
     let fresh = pool.filter((f) => !seen.has(f.text));
     if (!fresh.length) {
       pool.forEach((f) => seen.delete(f.text));

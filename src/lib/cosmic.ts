@@ -15,7 +15,21 @@ export const store = {
   remove(k: string) {
     try { localStorage.removeItem(k); } catch {}
   },
+  // Typed readers that shrug off hand-edited or corrupted values instead of crashing the page.
+  list<T>(k: string, ok: (x: unknown) => boolean = () => true): T[] {
+    const v = this.get<unknown>(k);
+    return Array.isArray(v) ? (v.filter(ok) as T[]) : [];
+  },
+  record<T>(k: string): Record<string, T> {
+    const v = this.get<unknown>(k);
+    return isObj(v) ? (v as Record<string, T>) : {};
+  },
+  num(k: string): number {
+    const v = this.get<unknown>(k);
+    return typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
+  },
 };
+export const isObj = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);
 
 export const dayKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -25,7 +39,24 @@ export const vs = (g: string) => g + "\uFE0E"; // show symbols as text, not emoj
 
 // ---------- Profile ----------
 export interface Profile { name: string; birthday: string; time?: string; place?: string }
-export const getProfile = () => store.get<Profile>("cc-profile");
+// A real calendar date from 1900 up to today, written YYYY-MM-DD.
+export const validBirthday = (s: unknown): s is string => {
+  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return y >= 1900 && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d && s <= dayKey();
+};
+// Only a well-formed profile counts; anything else is treated as no profile rather than breaking pages.
+export const getProfile = (): Profile | null => {
+  const p = store.get<unknown>("cc-profile");
+  if (!isObj(p) || typeof p.name !== "string" || !validBirthday(p.birthday)) return null;
+  return {
+    name: p.name.slice(0, 60),
+    birthday: p.birthday,
+    time: typeof p.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(p.time) ? p.time : undefined,
+    place: typeof p.place === "string" && p.place ? p.place.slice(0, 100) : undefined,
+  };
+};
 export const setProfile = (p: Profile) => { store.set("cc-profile", p); window.dispatchEvent(new Event("cc-profile")); };
 export const clearProfile = () => { store.remove("cc-profile"); store.remove("cc-journal"); window.dispatchEvent(new Event("cc-profile")); };
 export const firstName = (p: Profile | null) => (p?.name || "").trim().split(/\s+/)[0] || "";
@@ -58,14 +89,26 @@ export const shuffle = <T,>(arr: T[]) => {
 };
 
 // ---------- Daily horoscope ----------
+// Lines are dealt out like a shuffled deck each day, so no two signs share the same sentence on the same day.
+const dealt = <T,>(arr: T[], what: string, day: string, i: number) => {
+  const r = seeded(`${what}-${day}`);
+  const order = arr.map((_, k) => k);
+  for (let k = order.length - 1; k > 0; k--) {
+    const j = Math.floor(r() * (k + 1));
+    [order[k], order[j]] = [order[j], order[k]];
+  }
+  return arr[order[i % arr.length]];
+};
 export const horoscope = (sign: Sign, date = new Date()) => {
-  const rnd = seeded(`${sign.slug}-${dayKey(date)}`);
+  const day = dayKey(date);
+  const i = Math.max(0, SIGNS.findIndex((s) => s.slug === sign.slug));
+  const rnd = seeded(`${sign.slug}-${day}`);
   const stars = () => 2 + Math.floor(rnd() * 4); // 2 to 5
   return {
-    opener: pick(HOROSCOPE.openers, rnd),
-    love: pick(HOROSCOPE.love, rnd),
-    work: pick(HOROSCOPE.work, rnd),
-    advice: pick(HOROSCOPE.advice, rnd),
+    opener: dealt(HOROSCOPE.openers, "opener", day, i),
+    love: dealt(HOROSCOPE.love, "love", day, i),
+    work: dealt(HOROSCOPE.work, "work", day, i),
+    advice: dealt(HOROSCOPE.advice, "advice", day, i),
     mood: pick(HOROSCOPE.moods, rnd),
     colour: pick(HOROSCOPE.colours, rnd),
     number: 1 + Math.floor(rnd() * 99),

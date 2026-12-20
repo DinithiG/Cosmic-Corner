@@ -19,7 +19,7 @@ import { SIGNS } from "../../data/signs";
               <h2 class="text-2xl">{s.name}</h2>
               <p class="text-xs font-bold text-ink/60">{s.range} · {s.element}</p>
             </div>
-            <span class="you-badge ml-auto hidden rounded-full border-2 border-ink bg-white px-2 py-0.5 text-xs font-extrabold">You ✦</span>
+            <span class="you-badge ml-auto hidden rounded-full border-2 border-ink bg-rose px-2.5 py-0.5 text-xs font-extrabold whitespace-nowrap text-white">Your sign ✦</span>
           </div>
           <p class="h-opener mt-4 grow text-sm leading-relaxed">{s.intro}</p>
           <dl class="h-stars mt-4 grid grid-cols-3 gap-2 text-xs" />
@@ -32,9 +32,14 @@ import { SIGNS } from "../../data/signs";
 
 <script>
   import { SIGNS, bySlug } from "../../data/signs";
-  import { horoscope, starRow, getProfile, profileSign, niceDate } from "../../lib/cosmic";
+  import { horoscope, starRow, getProfile, profileSign, niceDate, firstName } from "../../lib/cosmic";
 
-  document.getElementById("today-date")!.textContent = `${niceDate()}. Tap your sign for the full reading, plus yesterday and tomorrow.`;
+  const intro = () => {
+    const p = getProfile();
+    document.getElementById("today-date")!.textContent = p
+      ? `${niceDate()}. ${firstName(p) || "You"}, your ${profileSign(p).name} reading is first. Tap any sign for the full reading, plus yesterday and tomorrow.`
+      : `${niceDate()}. Tap your sign for the full reading, plus yesterday and tomorrow.`;
+  };
   const grid = document.querySelector("[data-sign]")!.parentElement!;
 
   const paint = () => {
@@ -48,11 +53,16 @@ import { SIGNS } from "../../data/signs";
         .join("");
       const isMine = mine?.slug === s.slug;
       el.querySelector(".you-badge")!.classList.toggle("hidden", !isMine);
-      el.classList.toggle("ring-4", isMine);
-      el.classList.toggle("ring-gold", isMine);
+      el.classList.toggle("is-mine", isMine);
+      if (isMine) el.setAttribute("aria-label", `${s.name}, your sign`); else el.removeAttribute("aria-label");
       el.style.order = isMine ? "-1" : String(SIGNS.indexOf(s));
     });
   };
+  intro();
   paint();
-  window.addEventListener("cc-profile", paint);
+  window.addEventListener("cc-profile", () => { intro(); paint(); });
 </script>
+
+<style>
+  .is-mine { outline: 4px solid #ff6fb1; outline-offset: 4px; }
+</style>

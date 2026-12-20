@@ -33,17 +33,18 @@ import { CITIES } from "../data/cities";
     <button type="submit" class="btn btn-dark" data-i18n={compact ? "form.save" : "form.submit"}>{compact ? "Save changes" : "Reveal my chart ✦"}</button>
     <button type="button" class="profile-clear text-sm font-bold text-mute underline hover:text-ink" data-i18n="form.forget" hidden>Forget me</button>
     <span class="text-xs text-mute" data-i18n="form.saved">Saved only in this browser.</span>
+    <span class="profile-blocked text-xs font-bold text-rose" role="alert" hidden>Your browser is blocking storage, so your details cannot be saved. Allow site data, or leave private browsing, and try again.</span>
   </div>
 </form>
 
 <script>
-  import { getProfile, setProfile, clearProfile } from "../lib/cosmic";
+  import { getProfile, setProfile, clearProfile, validBirthday, dayKey } from "../lib/cosmic";
   import { findCity } from "../data/cities";
 
   document.querySelectorAll<HTMLFormElement>("form.profile-form").forEach((form) => {
     const el = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
     const clear = form.querySelector<HTMLButtonElement>(".profile-clear")!;
-    el("birthday").max = new Date().toISOString().slice(0, 10);
+    el("birthday").max = dayKey(); // local date, so late-night visitors ahead of UTC can pick today
 
     const fill = () => {
       const p = getProfile();
@@ -65,9 +66,16 @@ import { CITIES } from "../data/cities";
         el("place").reportValidity();
         return;
       }
+      if (!validBirthday(el("birthday").value)) {
+        el("birthday").setCustomValidity("Please enter a real date between 1900 and today.");
+        el("birthday").reportValidity();
+        return;
+      }
       setProfile({ name: el("name").value.trim(), birthday: el("birthday").value, time: el("time").value || undefined, place: city?.name });
+      form.querySelector<HTMLElement>(".profile-blocked")!.hidden = !!getProfile();
     });
     el("place").addEventListener("input", () => el("place").setCustomValidity(""));
+    el("birthday").addEventListener("input", () => el("birthday").setCustomValidity(""));
     clear.addEventListener("click", () => clearProfile());
   });
 </script>

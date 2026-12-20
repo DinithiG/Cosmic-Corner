@@ -2,10 +2,9 @@
 import { DECK, type TarotCard } from "../data/tarot";
 import { cardImg, cardBackSVG } from "../lib/tarot-art";
 import { store, dayKey, niceDate, pick, shuffle, getProfile, firstName, esc } from "../lib/cosmic";
-import { spreadByKey, saveReading, getReadings, updateNote, deleteReading, clearReadings, isFav, toggleFav, HEART, type Pull, type Reading } from "../lib/tarot-store";
+import { spreadByKey, saveReading, getReadings, updateNote, deleteReading, clearReadings, isFav, toggleFav, HEART, getDaily, type Daily, type Pull, type Reading } from "../lib/tarot-store";
 import { shareCard, SHARE_ICON } from "../lib/share";
 
-type Daily = { date: string; main: Pull; clarifier?: Pull };
 const byId = new Map(DECK.map((c) => [c.id, c]));
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const deckEl = $("deck"), fan = $("fan"), slots = $("slots"), hint = $("tarot-hint"), stage = $("tarot-stage"), readingEl = $("tarot-reading");
@@ -392,7 +391,7 @@ const setMode = (m: string) => {
   mode = spreadByKey.has(m) ? m : "daily";
   modes.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.mode === mode)));
   history.replaceState(null, "", mode === "daily" ? location.pathname : `?spread=${mode}`);
-  const saved = store.get<Daily>("cc-tarot");
+  const saved = getDaily();
   if (mode === "daily" && saved && saved.date === dayKey() && byId.has(saved.main.id)) {
     renderDaily(saved);
     return;

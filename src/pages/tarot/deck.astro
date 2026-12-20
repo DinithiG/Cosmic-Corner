@@ -11,20 +11,29 @@ const groups = [
 ---
 
 <Layout title="The full deck" description="All 78 cards of the classic Rider-Waite-Smith tarot deck, with what each one means upright and reversed.">
-  <PageHeader eyebrow="all 78 cards" title={`The <span class="gold-text italic">deck</span>`} intro="The classic Rider-Waite-Smith deck, painted by Pamela Colman Smith in 1909. Tap a card to flip it and read what it means.">
-    <nav class="mt-7 flex flex-wrap justify-center gap-2" aria-label="Jump to a suit">
-      {groups.map((g) => <a href={`#${g.key}`} class="chip shadow-[2px_2px_0_#111]">{g.title}</a>)}
-    </nav>
+  <PageHeader eyebrow="all 78 cards" title={`The <span class="gold-text italic">deck</span>`} intro="The classic Rider-Waite-Smith deck, painted by Pamela Colman Smith in 1909. Tap a card to flip it and read what it means, and tap the heart to save your favourites.">
+    <form id="deck-search" class="mx-auto mt-7 max-w-md" role="search">
+      <label for="deck-q" class="sr-only">Search the cards</label>
+      <input id="deck-q" type="search" class="field w-full text-center" placeholder="Search a card or a meaning, e.g. love, change" autocomplete="off" />
+    </form>
+    <div class="mt-4 flex flex-wrap justify-center gap-2" role="group" aria-label="Filter the deck">
+      <button type="button" class="deck-chip chip" data-filter="" aria-pressed="true">All</button>
+      {groups.map((g) => <button type="button" class="deck-chip chip" data-filter={g.key} aria-pressed="false">{g.title}</button>)}
+      <button type="button" class="deck-chip chip" data-filter="fav" aria-pressed="false">♥ Favourites</button>
+    </div>
   </PageHeader>
 
   <div class="mx-auto max-w-[1180px] space-y-12 px-5">
+    <p id="deck-count" class="-mb-6 text-center text-sm font-semibold text-mute" aria-live="polite"></p>
+    <p id="deck-none" class="panel text-center text-mute" hidden></p>
     {
       groups.map((g) => (
-        <section id={g.key} class="panel scroll-mt-24">
+        <section id={g.key} class="deck-group panel scroll-mt-24" data-group={g.key}>
           <h2 class="text-3xl md:text-4xl">{g.title}</h2>
           <p class="mt-1 mb-6 max-w-2xl text-mute">{g.text}</p>
           <div class="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4 lg:grid-cols-6">
             {g.cards.map((c) => (
+              <div class="deck-item relative" data-id={c.id} data-search={[c.name, c.upright, c.reversed].join(" ").toLowerCase()}>
               <button type="button" class="deck-card group" aria-pressed="false" aria-label={`${c.name}: tap to read its meaning`}>
                 <span class="deck-inner">
                   <span class="deck-face deck-front" set:html={cardImg(c)} />
@@ -39,6 +48,8 @@ const groups = [
                   </span>
                 </span>
               </button>
+              <button type="button" class="deck-fav" data-fav={c.id} aria-pressed="false" aria-label={`Favourite ${c.name}`} title="Favourite"></button>
+              </div>
             ))}
           </div>
         </section>
@@ -48,6 +59,18 @@ const groups = [
 </Layout>
 
 <style>
+  .deck-chip { cursor: pointer; box-shadow: 2px 2px 0 #111; }
+  .deck-chip[aria-pressed="true"] { background: #111; color: #fff; }
+  .deck-fav {
+    position: absolute; top: -8px; right: -8px; z-index: 5; display: grid; place-items: center;
+    width: 32px; height: 32px; border-radius: 999px; border: 2px solid #111; background: #fff; box-shadow: 2px 2px 0 #111;
+    opacity: 0; transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+  .deck-fav :global(svg) { width: 18px; height: 18px; }
+  .deck-item:hover .deck-fav, .deck-fav:focus-visible, .deck-fav[aria-pressed="true"] { opacity: 1; }
+  .deck-fav[aria-pressed="true"] { background: #ffd3e8; }
+  .deck-fav:hover { transform: scale(1.1); }
+  @media (hover: none) { .deck-fav { opacity: 1; } }
   .deck-card { display: block; width: 100%; perspective: 1200px; text-align: left; cursor: pointer; }
   .deck-inner {
     position: relative; display: block; aspect-ratio: 360 / 620;
@@ -75,7 +98,57 @@ const groups = [
 </style>
 
 <script>
+  import { getFavs, toggleFav, HEART } from "../../lib/tarot-store";
+
   document.querySelectorAll<HTMLButtonElement>(".deck-card").forEach((b) =>
     b.addEventListener("click", () => b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true")),
   );
+
+  // Favourites
+  const favBtns = [...document.querySelectorAll<HTMLButtonElement>(".deck-fav")];
+  const paintFavs = () => {
+    const f = getFavs();
+    favBtns.forEach((b) => {
+      const on = f.has(b.dataset.fav!);
+      b.setAttribute("aria-pressed", String(on));
+      b.innerHTML = HEART(on);
+    });
+  };
+  favBtns.forEach((b) => b.addEventListener("click", () => { toggleFav(b.dataset.fav!); paintFavs(); if (filter === "fav") apply(); }));
+  paintFavs();
+
+  // Search and filters
+  const items = [...document.querySelectorAll<HTMLElement>(".deck-item")];
+  const groups = [...document.querySelectorAll<HTMLElement>(".deck-group")];
+  const chips = [...document.querySelectorAll<HTMLButtonElement>(".deck-chip")];
+  const input = document.getElementById("deck-q") as HTMLInputElement;
+  const none = document.getElementById("deck-none")!;
+  const count = document.getElementById("deck-count")!;
+  let filter = "";
+  const apply = () => {
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const favs = getFavs();
+    let shown = 0;
+    items.forEach((el) => {
+      const group = el.closest<HTMLElement>(".deck-group")!.dataset.group;
+      const ok =
+        (!filter || (filter === "fav" ? favs.has(el.dataset.id!) : group === filter)) &&
+        words.every((w) => el.dataset.search!.includes(w));
+      el.hidden = !ok;
+      if (ok) shown++;
+    });
+    groups.forEach((g) => (g.hidden = !g.querySelector(".deck-item:not([hidden])")));
+    none.hidden = shown > 0;
+    none.textContent = filter === "fav" && !favs.size ? "No favourites yet. Tap the heart on any card to save it here." : "No cards match that. Try another word.";
+    count.textContent = words.length || filter ? `${shown} card${shown === 1 ? "" : "s"}` : "";
+  };
+  input.addEventListener("input", apply);
+  document.getElementById("deck-search")!.addEventListener("submit", (e) => e.preventDefault());
+  chips.forEach((c) => c.addEventListener("click", () => {
+    filter = c.dataset.filter!;
+    chips.forEach((x) => x.setAttribute("aria-pressed", String(x === c)));
+    apply();
+  }));
+  const start = new URLSearchParams(location.search).get("filter");
+  if (start) chips.find((c) => c.dataset.filter === start)?.click();
 </script>

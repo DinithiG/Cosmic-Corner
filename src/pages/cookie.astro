@@ -119,6 +119,7 @@ const ICONS: Record<string, string> = {
     <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
       <button type="button" id="cookie-again" class="btn btn-dark hidden">Another cookie</button>
       <button type="button" id="cookie-copy" class="btn hidden">Copy fortune</button>
+      <button type="button" id="cookie-share" class="btn btn-gold hidden inline-flex items-center gap-2">Share fortune</button>
     </div>
     <p id="cookie-count" class="mt-4 text-xs text-star"></p>
   </section>
@@ -303,6 +304,7 @@ const ICONS: Record<string, string> = {
 <script>
   import { FLAVOURS, QUESTS, LUCKY } from "../data/fortunes";
   import { store, pick, shuffle, getProfile, firstName } from "../lib/cosmic";
+  import { shareCard, SHARE_ICON } from "../lib/share";
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id.replace(/^#/, "")) as T;
 
   // ---------- Fortune cookie ----------
@@ -313,6 +315,9 @@ const ICONS: Record<string, string> = {
   const again = $<HTMLButtonElement>("#cookie-again");
   const copy = $<HTMLButtonElement>("#cookie-copy");
   const countEl = $("#cookie-count");
+  const share = $<HTMLButtonElement>("#cookie-share");
+  share.innerHTML = `${SHARE_ICON} Share fortune`;
+  let current: { text: string; flavour: string; nums: number[] } | null = null;
   const chips = [...document.querySelectorAll<HTMLButtonElement>(".flavour")];
   let flavour = "mix";
   let opened = store.get<number>("cc-cookies") || 0;
@@ -347,6 +352,7 @@ const ICONS: Record<string, string> = {
     cookieHint.textContent = "Tap to crack it open";
     again.classList.add("hidden");
     copy.classList.add("hidden");
+    share.classList.add("hidden");
   };
 
   chips.forEach((chip) =>
@@ -390,10 +396,23 @@ const ICONS: Record<string, string> = {
       again.classList.remove("hidden");
       copy.classList.remove("hidden");
       copy.textContent = "Copy fortune";
+      share.classList.remove("hidden");
+      current = { text: f.text, flavour: f.flavour.label, nums };
       opened += 1;
       store.set("cc-cookies", opened);
       showCount();
     }, 1250);
+  });
+  share.addEventListener("click", () => {
+    if (!current) return;
+    const who = firstName(getProfile());
+    shareCard({
+      kicker: `Fortune cookie · ${current.flavour}`, tint: "#ffe0b5",
+      title: who ? `${who}'s fortune` : "Your fortune",
+      quote: current.text,
+      rows: [{ label: "Lucky numbers", value: current.nums.join("  ") }],
+      filename: "fortune-cookie",
+    }, share);
   });
   again.addEventListener("click", () => {
     resetCookie();

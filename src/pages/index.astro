@@ -16,6 +16,7 @@ const tools = [
   { href: "/cookie", title: "Fortune cookie", text: "Pick a flavour, crack a cookie, get a fortune and a tiny quest for today.", tint: "bg-butter", icon: "✧" },
   { href: "/angel-numbers", title: "Angel numbers", text: "Keep seeing 111 or 444? Look up what your repeating number means.", tint: "bg-blush", icon: "✶" },
   { href: "/dreams", title: "Dream dictionary", text: "Snakes, falling, teeth, an ex. Search what your dream traditionally means.", tint: "bg-lilac", icon: "☁" },
+  { href: "/chinese-zodiac", title: "Chinese zodiac", text: "Find your animal and element from your birthday, and see which animals you click with.", tint: "bg-sky", icon: "龍" },
 ];
 ---
 
@@ -35,6 +36,9 @@ const tools = [
         <a href="#profile" id="hero-cta" class="btn btn-gold btn-sky">Reveal my chart ✦</a>
         <a href="/tarot" class="btn btn-sky">Pull a tarot card</a>
       </div>
+      <nav class="quick mt-6" aria-label="Quick tools">
+        {tools.map((t) => <a href={t.href} class={`quick-chip ${t.tint}`}><span aria-hidden="true">{t.icon}</span>{t.title}</a>)}
+      </nav>
     </div>
 
     <!-- A fanned spread of three cards -->
@@ -51,8 +55,8 @@ const tools = [
   </section>
 
   <div class="mx-auto max-w-[1180px] space-y-10 px-5">
-    <!-- Personal dashboard: today's cosmic weather (shown once a profile is saved) -->
-    <section id="weather" class="weather" aria-labelledby="weather-title" hidden>
+    <!-- Daily forecast: personal once a profile is saved, general for guests -->
+    <section id="weather" class="weather" aria-labelledby="weather-title">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p class="eyebrow mb-3 !bg-white">✦ Today's cosmic weather</p>
@@ -86,7 +90,7 @@ const tools = [
         <div id="edit-box" class="mt-6 rounded-2xl border-2 border-dashed border-ink/40 p-5" hidden>
           <ProfileForm id="edit-form" compact />
         </div>
-        <div id="chart-tiles" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-6 lg:*:col-span-2 lg:[&>*:nth-child(n+4)]:col-span-3"></div>
+        <div id="chart-tiles" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
       </div>
     </section>
 
@@ -139,7 +143,7 @@ const tools = [
     <!-- Tools -->
     <section class="pt-6">
       <h2 class="mb-6 text-center text-4xl text-cream">Explore the <span class="gold-text italic">corner</span></h2>
-      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {
           tools.map((t, i) => (
             <a href={t.href} class={`reveal tile tile-hover ${t.tint} block p-6`} style={`--d:${i * 60}ms`}>
@@ -181,6 +185,14 @@ const tools = [
     box-shadow: 7px 7px 0 #111, 0 30px 60px -30px rgba(208, 40, 122, 0.5);
   }
   .weather[hidden] { display: none; }
+  .quick { display: flex; flex-wrap: wrap; gap: 0.5rem; max-width: 36rem; }
+  .quick-chip {
+    display: inline-flex; align-items: center; gap: 0.4rem; border: 2px solid #111; border-radius: 999px;
+    padding: 0.3rem 0.8rem; font-size: 0.8rem; font-weight: 800; color: #111; box-shadow: 2px 2px 0 #111;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .quick-chip:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 #111; }
+  .quick-chip:focus-visible { outline: 3px solid #ffd84d; outline-offset: 2px; }
   .weather :global(.wtile) {
     display: flex; flex-direction: column; gap: 0.35rem;
     border: 2.5px solid #111; border-radius: 18px; padding: 1rem;
@@ -197,10 +209,11 @@ const tools = [
 
 <script>
   import {
-    getProfile, firstName, birthParts, profileSign, natalMoon, risingSign, lifePath, personalYear, seeded, pick,
+    getProfile, firstName, birthParts, profileSign, natalMoon, risingSign, lifePath, personalYear, personalMonth, seeded, pick,
     horoscope, starRow, moonPhase, moonLongitude, signAtLongitude, moonSVG, greeting, niceDate, store, dayKey, esc, vs,
   } from "../lib/cosmic";
-  import { NUMBERS, PERSONAL_YEAR, RISING } from "../data/extras";
+  import { NUMBERS, PERSONAL_YEAR, PERSONAL_MONTH, RISING } from "../data/extras";
+  import { chineseSign } from "../data/chinese";
   import { AFFIRMATIONS, QUESTIONS, JOURNAL_PROMPTS, REMINDERS } from "../data/daily";
   import { QUESTS } from "../data/fortunes";
   import { cardBackSVG } from "../lib/tarot-art";
@@ -233,7 +246,7 @@ const tools = [
       $("hero-eyebrow").textContent = "✦ your personal sky";
       $("hero-cta").textContent = "Reveal my chart ✦";
       $("hero-cta").setAttribute("href", "#profile");
-      $("weather").hidden = true;
+      renderWeather(null, "");
       renderReflect(null);
       renderMoon(null);
       renderTarot();
@@ -247,6 +260,8 @@ const tools = [
     const rising = risingSign(p);
     const lp = lifePath(y, m, d);
     const py = personalYear(m, d);
+    const pm = personalMonth(m, d);
+    const cz = chineseSign(p.birthday);
 
     $("hero-eyebrow").textContent = `✦ ${niceDate()}`;
     $("hero-title").innerHTML = `${greeting()}, <span class="gold-text italic">${name}</span>`;
@@ -273,7 +288,8 @@ const tools = [
             <p class="mt-2 text-sm leading-relaxed">Your rising sign is the first impression you make. It needs the time and place you were born.</p>
           </button>`,
       tile("Life path", String(lp), NUMBERS[lp].title, NUMBERS[lp].text, "/numbers", "bg-mint"),
-      tile(`Personal year ${new Date().getFullYear()}`, String(py), "your year's theme", PERSONAL_YEAR[py], "/numbers", "bg-butter"),
+      tile(`Personal year ${new Date().getFullYear()}`, String(py), `personal month ${pm}`, `${PERSONAL_YEAR[py]} This month: ${PERSONAL_MONTH[pm]}`, "/numbers", "bg-butter"),
+      tile("Chinese zodiac", `${cz.animal.glyph} ${cz.element.name} ${cz.animal.name}`, `year of the ${cz.animal.name.toLowerCase()}, ${cz.year}`, cz.animal.strengths, `/chinese-zodiac`, cz.animal.tint),
     ].join("");
 
     // Today's horoscope
@@ -309,22 +325,53 @@ const tools = [
   // ---------- Personal dashboard ----------
   const daySeed = (p: ReturnType<typeof getProfile>, what: string) => seeded(`${what}-${p ? p.name + p.birthday : "guest"}-${dayKey()}`);
 
-  const renderWeather = (p: NonNullable<ReturnType<typeof getProfile>>, name: string) => {
+  const renderWeather = (p: ReturnType<typeof getProfile>, name: string) => {
+    const mp = moonPhase();
+    const moonNow = signAtLongitude(moonLongitude(new Date()));
+    $("weather-date").textContent = niceDate();
+    $("weather-affirm").textContent = `“${pick(AFFIRMATIONS, daySeed(p, "affirm"))}”`;
+    if (!p) {
+      const saved = store.get<{ date: string; main: { id: string; reversed: boolean } }>("cc-tarot");
+      const card = saved && saved.date === dayKey() ? DECK.find((c) => c.id === saved.main.id) : null;
+      $("weather-title").textContent = "Today's forecast";
+      $("weather-tiles").innerHTML = `
+        <a href="/moon" class="wtile">
+          <span class="kicker">The moon</span>
+          <span class="flex items-center gap-3"><span class="w-11 shrink-0">${moonSVG(mp.age, 44, mp.phase.name)}</span><span class="wbig">${mp.phase.name}</span></span>
+          <span class="text-xs font-semibold text-mute">${(mp.illumination * 100).toFixed(1)}% lit · in ${moonNow.name}</span>
+        </a>
+        <a href="/horoscopes" class="wtile">
+          <span class="kicker">Horoscopes</span>
+          <span class="wbig">All 12 signs</span>
+          <span class="text-xs font-semibold text-mute">love, work and energy for today →</span>
+        </a>
+        <a href="/tarot" class="wtile">
+          <span class="kicker">Your card</span>
+          <span class="flex items-center gap-3">
+            <span class="w-9 shrink-0 ${card && saved!.main.reversed ? "rotate-180" : ""}">${card ? cardImg(card) : cardBackSVG()}</span>
+            <span class="wbig">${card ? card.name : "Pull today's card"}</span>
+          </span>
+          <span class="text-xs font-semibold text-mute">${card ? (saved!.main.reversed ? card.reversed : card.upright).split(" · ")[0] : "it's waiting for you →"}</span>
+        </a>
+        <a href="#profile" class="wtile">
+          <span class="kicker">Make it yours</span>
+          <span class="wbig">Add your birthday</span>
+          <span class="text-xs font-semibold text-mute">for your own stars, numbers and lucky number ✦</span>
+        </a>`;
+      return;
+    }
     const sun = profileSign(p);
     const h = horoscope(sun);
-    const mp = moonPhase();
     const saved = store.get<{ date: string; main: { id: string; reversed: boolean } }>("cc-tarot");
     const card = saved && saved.date === dayKey() ? DECK.find((c) => c.id === saved.main.id) : null;
     const energy = Math.round((h.stars.love + h.stars.work + h.stars.energy) / 3);
 
-    $("weather").hidden = false;
     $("weather-title").innerHTML = `${name}'s cosmic corner`;
-    $("weather-date").textContent = niceDate();
     $("weather-tiles").innerHTML = `
       <a href="/moon" class="wtile">
         <span class="kicker">The moon</span>
         <span class="flex items-center gap-3"><span class="w-11 shrink-0">${moonSVG(mp.age, 44, mp.phase.name)}</span><span class="wbig">${mp.phase.name}</span></span>
-        <span class="text-xs font-semibold text-mute">${Math.round(mp.illumination * 100)}% lit</span>
+        <span class="text-xs font-semibold text-mute">${(mp.illumination * 100).toFixed(1)}% lit · in ${moonNow.name}</span>
       </a>
       <a href="/horoscopes/${sun.slug}" class="wtile">
         <span class="kicker">Your energy</span>
@@ -344,7 +391,6 @@ const tools = [
         <span class="wbig !text-4xl">${h.number}</span>
         <span class="text-xs font-semibold text-mute">lucky colour: ${h.colour}</span>
       </div>`;
-    $("weather-affirm").textContent = `“${pick(AFFIRMATIONS, daySeed(p, "affirm"))}”`;
   };
 
   const renderReflect = (p: ReturnType<typeof getProfile>) => {

@@ -104,6 +104,7 @@ const g = (s: string) => s + "\uFE0E";
 <script>
   import { bySlug } from "../../data/signs";
   import { horoscope, starRow, getProfile, profileSign, firstName, esc } from "../../lib/cosmic";
+  import { shareCard, SHARE_ICON } from "../../lib/share";
 
   const root = document.getElementById("reading")!;
   const sign = bySlug.get(root.dataset.sign!)!;
@@ -130,7 +131,24 @@ const g = (s: string) => s + "\uFE0E";
         <div><dt class="inline font-bold">Mood</dt> <dd class="inline">${h.mood}</dd></div>
         <div><dt class="inline font-bold">Lucky colour</dt> <dd class="inline">${h.colour}</dd></div>
         <div><dt class="inline font-bold">Lucky number</dt> <dd class="inline">${h.number}</dd></div>
-      </dl>`;
+      </dl>
+      <button type="button" id="h-share" class="btn btn-gold mt-6 inline-flex items-center gap-2">${SHARE_ICON} Share this reading</button>`;
+    const when = date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+    body.querySelector<HTMLButtonElement>("#h-share")!.addEventListener("click", (e) =>
+      shareCard({
+        kicker: `Horoscope · ${when}`, tint: "#e2d8ff",
+        name: firstName(p) && mine ? `For ${firstName(p)}` : undefined,
+        title: sign.name,
+        subtitle: `Mood: ${h.mood} · Lucky ${h.colour.toLowerCase()} · No. ${h.number}`,
+        quote: h.opener.replace(/<[^>]+>/g, ""),
+        rows: [
+          { label: "Love", value: `${h.stars.love * 20}%` },
+          { label: "Work", value: `${h.stars.work * 20}%` },
+          { label: "Energy", value: `${h.stars.energy * 20}%` },
+        ],
+        filename: `horoscope-${sign.slug}-${date.toISOString().slice(0, 10)}`,
+      }, e.currentTarget as HTMLButtonElement),
+    );
   };
   tabs.forEach((t) => t.addEventListener("click", () => show(Number(t.dataset.off))));
   show(0);

@@ -1,0 +1,149 @@
+---
+import Layout from "@layouts/Layout.astro";
+import PageHeader from "@components/PageHeader.astro";
+import { ANIMALS, ELEMENTS } from "../data/chinese";
+---
+
+<Layout title="Chinese zodiac" description="Find your Chinese zodiac animal and element from your birthday, using the real Chinese New Year date, and see which animals you get on with.">
+  <PageHeader eyebrow="chinese zodiac" title={`Your <span class="gold-text italic">animal</span> sign`} intro="In Chinese astrology your sign comes from your birth year, but the year starts at Chinese New Year, which moves between late January and February." />
+
+  <div class="mx-auto max-w-[1180px] space-y-10 px-5">
+    <section class="panel" aria-labelledby="cz-title">
+      <form id="cz-form" class="flex flex-wrap items-end gap-3">
+        <label class="grid flex-1 gap-1 text-sm font-bold">
+          Birthday
+          <input id="cz-bday" type="date" class="field" min="1900-01-01" required />
+        </label>
+        <button type="submit" class="btn btn-dark">Find my animal</button>
+      </form>
+      <div id="cz-out" class="mt-6" aria-live="polite"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="cz-match-title">
+      <p class="eyebrow mb-3 !bg-blush">Animal match</p>
+      <h2 id="cz-match-title" class="text-3xl md:text-4xl">How do your animals get on?</h2>
+      <form id="cz-match" class="mt-5 grid items-end gap-3 sm:grid-cols-[1fr_auto_1fr_auto]">
+        <label class="grid gap-1 text-sm font-bold">You<select name="a" class="field">{ANIMALS.map((a) => <option value={a.slug}>{a.name}</option>)}</select></label>
+        <span class="pb-3 text-center text-2xl font-bold" aria-hidden="true">+</span>
+        <label class="grid gap-1 text-sm font-bold">Them<select name="b" class="field">{ANIMALS.map((a, i) => <option value={a.slug} selected={i === 4}>{a.name}</option>)}</select></label>
+        <button type="submit" class="btn btn-dark">Check</button>
+      </form>
+      <div id="cz-match-out" class="mt-5" aria-live="polite"></div>
+    </section>
+
+    <section aria-labelledby="cz-all">
+      <h2 id="cz-all" class="mb-6 text-center text-4xl text-cream">The twelve <span class="gold-text italic">animals</span></h2>
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {
+          ANIMALS.map((a, i) => (
+            <article id={a.slug} class={`tile ${a.tint} scroll-mt-28 p-6`}>
+              <div class="flex items-center gap-4">
+                <span class="cz-glyph" lang="zh">{a.glyph}</span>
+                <div>
+                  <h3 class="text-2xl">{a.name}</h3>
+                  <p class="text-xs font-bold text-mute">{Array.from({ length: 5 }, (_, k) => 1972 + i + 12 * k).join(", ")}…</p>
+                </div>
+              </div>
+              <p class="mt-3 text-sm font-bold text-rose">{a.traits.join(" · ")}</p>
+              <p class="mt-2 text-sm leading-relaxed">{a.about}</p>
+              <p class="mt-2 text-sm"><strong>Strengths:</strong> {a.strengths}</p>
+              <p class="text-sm"><strong>Watch out for:</strong> {a.watch}</p>
+            </article>
+          ))
+        }
+      </div>
+      <p class="mt-4 text-center text-xs text-mute">Born in January or February? Your animal depends on whether you arrived before or after Chinese New Year, so use the finder above.</p>
+    </section>
+
+    <section class="panel">
+      <h2 class="text-3xl">The five elements</h2>
+      <p class="mt-1 mb-5 text-sm text-mute">Each year also has an element, which changes every two years and adds its own flavour to your animal.</p>
+      <div class="grid gap-3 sm:grid-cols-5">
+        {ELEMENTS.map((e) => <div class={`tile ${e.tint}`}><p class="font-display text-xl font-bold">{e.name}</p><p class="mt-1 text-sm">{e.text}</p></div>)}
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<style is:global>
+  .cz-glyph {
+    display: grid; place-items: center; flex-shrink: 0; width: 64px; height: 64px; border-radius: 18px;
+    border: 3px solid #111; background: #fff; box-shadow: 3px 3px 0 #111;
+    font-size: 2.1rem; font-weight: 700; font-family: "Noto Serif SC", "Songti SC", "PingFang SC", serif;
+  }
+  .cz-hero-glyph { width: 120px; height: 120px; font-size: 4rem; border-radius: 28px; }
+</style>
+
+<script>
+  import { ANIMALS, chineseSign, chineseNewYear, animalMatch } from "../data/chinese";
+  import { getProfile, firstName, esc } from "../lib/cosmic";
+  import { shareCard, SHARE_ICON } from "../lib/share";
+
+  const $ = (id: string) => document.getElementById(id)!;
+  const bday = $("cz-bday") as HTMLInputElement;
+  bday.max = new Date().toISOString().slice(0, 10);
+  const matchForm = $("cz-match") as HTMLFormElement;
+  const sel = (n: string) => matchForm.elements.namedItem(n) as HTMLSelectElement;
+  const bySlug = new Map(ANIMALS.map((a) => [a.slug, a]));
+
+  const show = (date: string) => {
+    const s = chineseSign(date);
+    const a = s.animal;
+    const cny = new Date(chineseNewYear(s.year) + "T12:00").toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+    const name = firstName(getProfile());
+    const friends = ANIMALS.filter((b) => b !== a && animalMatch(a, b).score >= 90).map((b) => b.name);
+    const clash = ANIMALS.find((b) => animalMatch(a, b).label === "Opposites")!;
+    $("cz-out").innerHTML = `
+      <div class="grid items-center gap-6 md:grid-cols-[auto_1fr]">
+        <span class="cz-glyph cz-hero-glyph mx-auto" lang="zh">${a.glyph}</span>
+        <div>
+          <p class="kicker">${name ? esc(name) + ", you are" : "You are"} a</p>
+          <h2 class="mt-1 text-5xl">${s.element.name} ${a.name}</h2>
+          <p class="mt-1 font-semibold text-rose">${s.yin ? "Yin" : "Yang"} · ${a.traits.join(" · ")}</p>
+          <p class="mt-3 leading-relaxed">${a.about}</p>
+          <p class="mt-2 text-sm"><strong>${s.element.name}</strong> adds ${s.element.text}.</p>
+          <p class="mt-1 text-xs text-mute">Your Chinese year began on ${cny}.</p>
+        </div>
+      </div>
+      <div class="mt-6 grid gap-4 md:grid-cols-3">
+        <div class="tile bg-blush"><p class="kicker">In love</p><p class="mt-1 text-sm leading-relaxed">${a.love}</p></div>
+        <div class="tile bg-sky"><p class="kicker">At work</p><p class="mt-1 text-sm leading-relaxed">${a.work}</p></div>
+        <div class="tile bg-mint"><p class="kicker">Best friends</p><p class="mt-1 text-sm leading-relaxed">${friends.join(", ")}. Go gently with the ${clash.name}.</p></div>
+      </div>
+      <button type="button" id="cz-share" class="btn btn-gold mt-6 inline-flex items-center gap-2">${SHARE_ICON} Share my animal</button>`;
+    $("cz-share").addEventListener("click", (e) =>
+      shareCard({
+        kicker: "Chinese zodiac", tint: "#ffe0b5", name: name ? `${name} is a` : undefined,
+        title: `${s.element.name} ${a.name}`, subtitle: a.traits.join(" · "), body: a.about,
+        rows: [{ label: "Best with", value: friends.join(", ") }], filename: `chinese-zodiac-${a.slug}`,
+      }, e.currentTarget as HTMLButtonElement),
+    );
+    sel("a").value = a.slug;
+  };
+
+  $("cz-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (bday.value) show(bday.value);
+  });
+
+  const runMatch = () => {
+    const a = bySlug.get(sel("a").value)!, b = bySlug.get(sel("b").value)!;
+    const m = animalMatch(a, b);
+    $("cz-match-out").innerHTML = `
+      <div class="tile ${m.score >= 85 ? "bg-mint" : m.score >= 65 ? "bg-butter" : "bg-blush"}">
+        <p class="kicker">${a.name} + ${b.name} · ${m.score}%</p>
+        <p class="mt-1 font-display text-2xl font-bold">${m.label}</p>
+        <p class="mt-1 text-sm leading-relaxed">${m.text}</p>
+      </div>`;
+  };
+  matchForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    runMatch();
+  });
+
+  const p = getProfile();
+  if (p) {
+    bday.value = p.birthday;
+    show(p.birthday);
+  }
+</script>

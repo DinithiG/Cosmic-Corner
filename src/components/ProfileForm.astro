@@ -30,7 +30,7 @@ import { CITIES } from "../data/cities";
   </div>
   <p class="place-hint -mt-1 text-xs font-semibold text-mute">Add your birth time and city for an exact moon sign and your rising sign. Not listed? Pick the nearest big city.</p>
   <div class="flex flex-wrap items-center gap-3">
-    <button type="submit" class="btn btn-dark">Reveal my chart ✦</button>
+    <button type="submit" class="btn btn-dark">{compact ? "Save changes" : "Reveal my chart ✦"}</button>
     <button type="button" class="profile-clear text-sm font-bold text-mute underline hover:text-ink" hidden>Forget me</button>
     <span class="text-xs text-mute">Saved only in this browser.</span>
   </div>

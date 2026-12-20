@@ -300,6 +300,14 @@ export const CITIES: City[] = RAW.trim().split("\n").map((line) => {
 
 export const findCity = (name?: string) => {
   if (!name) return null;
-  const q = name.trim().toLowerCase();
-  return CITIES.find((c) => c.name.toLowerCase() === q) || null;
+  const q = name.trim().toLowerCase().replace(/\s+/g, " ");
+  if (!q) return null;
+  // Exact "City, Country" first, then just the city name ("colombo"), then a unique start ("nuwara").
+  const exact = CITIES.find((c) => c.name.toLowerCase() === q);
+  if (exact) return exact;
+  const city = q.split(",")[0].trim();
+  const byCity = CITIES.filter((c) => c.name.toLowerCase().split(",")[0] === city);
+  if (byCity.length) return byCity[0];
+  const starts = CITIES.filter((c) => c.name.toLowerCase().startsWith(city));
+  return starts.length === 1 ? starts[0] : null;
 };

@@ -66,12 +66,12 @@ const tools = [
             <p class="eyebrow mb-3 !bg-blush">Your chart</p>
             <h2 id="chart-title" class="text-3xl md:text-4xl"></h2>
           </div>
-          <button type="button" id="edit-profile" class="btn">Edit my details</button>
+          <button type="button" id="edit-profile" class="btn" aria-expanded="false" aria-controls="edit-box">Edit my details</button>
         </div>
-        <div id="chart-tiles" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-6 lg:*:col-span-2 lg:[&>*:nth-child(n+4)]:col-span-3"></div>
         <div id="edit-box" class="mt-6 rounded-2xl border-2 border-dashed border-ink/40 p-5" hidden>
           <ProfileForm id="edit-form" compact />
         </div>
+        <div id="chart-tiles" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-6 lg:*:col-span-2 lg:[&>*:nth-child(n+4)]:col-span-3"></div>
       </div>
     </section>
 
@@ -150,11 +150,17 @@ const tools = [
       <p class="mt-2 text-sm leading-relaxed">${body}</p>
     </a>`;
 
+  const setEdit = (open: boolean) => {
+    $("edit-box").hidden = !open;
+    $("edit-profile").textContent = open ? "Close" : "Edit my details";
+    $("edit-profile").setAttribute("aria-expanded", String(open));
+  };
+
   const render = () => {
     const p = getProfile();
     $("chart-empty").hidden = !!p;
     $("chart-full").hidden = !p;
-    $("edit-box").hidden = true;
+    setEdit(false);
 
     if (!p) {
       $("hero-eyebrow").textContent = "✦ your personal sky";
@@ -278,10 +284,17 @@ const tools = [
     render();
     if (getProfile()) document.getElementById("profile")!.scrollIntoView({ behavior: "smooth", block: "start" });
   });
-  $("edit-profile").addEventListener("click", () => ($("edit-box").hidden = !$("edit-box").hidden));
+  $("edit-profile").addEventListener("click", () => {
+    const open = $("edit-box").hidden;
+    setEdit(open);
+    if (open) {
+      $("edit-box").scrollIntoView({ behavior: "smooth", block: "center" });
+      $("edit-box").querySelector<HTMLInputElement>('input[name="name"]')!.focus({ preventScroll: true });
+    }
+  });
   $("chart-tiles").addEventListener("click", (e) => {
     if (!(e.target as HTMLElement).closest(".add-rising")) return;
-    $("edit-box").hidden = false;
+    setEdit(true);
     const time = $("edit-box").querySelector<HTMLInputElement>('input[name="time"]')!;
     const field = time.value ? $("edit-box").querySelector<HTMLInputElement>('input[name="place"]')! : time;
     field.scrollIntoView({ behavior: "smooth", block: "center" });

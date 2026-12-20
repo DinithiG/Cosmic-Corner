@@ -94,7 +94,7 @@ export const drawShareCard = async (c: ShareCard) => {
 
   const cv = document.createElement("canvas");
   cv.width = W; cv.height = H;
-  const ctx = cv.getContext("2d")!;
+  let ctx = cv.getContext("2d")!;
 
   // Blush paper with a soft holographic glow and dot grid
   ctx.fillStyle = "#fdf1f7"; ctx.fillRect(0, 0, W, H);
@@ -120,14 +120,20 @@ export const drawShareCard = async (c: ShareCard) => {
   ctx.fillText(c.kicker.toUpperCase(), W / 2, cy + 55);
   ctx.letterSpacing = "0px";
 
-  let y = cy + 150;
+  // Content is drawn on a separate layer first, so it can be centred in the card afterwards.
+  const main = ctx;
+  const layer = document.createElement("canvas");
+  layer.width = W; layer.height = H;
+  ctx = layer.getContext("2d")!;
+  const top = cy + 120;
+  let y = top + 30;
   const inner = cw - 120;
 
   if (c.name) {
-    ctx.fillStyle = "#d0287a"; ctx.font = `800 26px ${SANS}`; ctx.letterSpacing = "4px";
+    ctx.fillStyle = "#d0287a"; ctx.font = `800 26px ${SANS}`; ctx.letterSpacing = "4px"; ctx.textAlign = "center";
     ctx.fillText(c.name.toUpperCase(), W / 2, y); ctx.letterSpacing = "0px";
-    y += 30;
-  }
+    y += c.images?.length ? 30 : 90;
+  } else if (!c.images?.length) y += 50;
 
   // Tarot cards
   const shown = imgs.filter(Boolean) as HTMLImageElement[];
@@ -223,6 +229,12 @@ export const drawShareCard = async (c: ShareCard) => {
       }
     }
   }
+
+  // Centre the content vertically in the space below the tab
+  const used = y - top;
+  const room = cy + ch - 50 - top;
+  main.drawImage(layer, 0, Math.max(0, (room - used) / 2));
+  ctx = main;
 
   // Sparkles and footer
   sparkle(ctx, 120, 70, 26, "#ff6fb1");

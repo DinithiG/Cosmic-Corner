@@ -45,35 +45,51 @@ import ProfileForm from "@components/ProfileForm.astro";
       <p class="eyebrow mb-3 !bg-lilac">Destiny matrix</p>
       <h2 class="text-3xl md:text-4xl">Your destiny matrix</h2>
       <p class="mt-2 max-w-3xl text-mute">
-        A modern numerology map. Your birth date becomes numbers from 1 to 22, one for each major arcana card, placed on
-        two overlapping squares. The diamond holds your personal energies, the square your family lines, the centre your
-        core. Tap any point to read it.
+        A modern numerology map. Your birth date becomes numbers from 1 to 22, one for each major arcana card. The diamond
+        holds your personal energies, the square your family lines, the centre your core, and the ring around the outside
+        your life year by year. Tap any number to read it.
       </p>
-      <div class="mt-8 grid items-start gap-8 md:grid-cols-[360px_1fr]">
+      <div class="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div>
-          <svg id="matrix-svg" viewBox="0 0 340 340" class="mx-auto w-full max-w-[360px] rounded-3xl border-[3px] border-ink bg-indigo" role="img" aria-label="Destiny matrix diagram">
-            <polygon points="170,30 310,170 170,310 30,170" fill="none" stroke="#f3d28b" stroke-width="1.6" />
-            <polygon points="71,71 269,71 269,269 71,269" fill="none" stroke="#ffd3e8" stroke-opacity="0.7" stroke-width="1.6" />
-            <circle cx="170" cy="170" r="100" fill="none" stroke="#f3d28b" stroke-opacity="0.35" stroke-dasharray="2 6" />
-            <line x1="30" y1="170" x2="310" y2="170" stroke="#f3d28b" stroke-opacity="0.3" stroke-dasharray="4 5" />
-            <line x1="170" y1="30" x2="170" y2="310" stroke="#f3d28b" stroke-opacity="0.3" stroke-dasharray="4 5" />
-            <g id="matrix-nodes"></g>
-          </svg>
-          <ul class="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs font-semibold text-mute">
-            <li><span class="mr-1.5 inline-block h-2.5 w-2.5 rounded-full border border-ink bg-gold"></span>Personal points</li>
-            <li><span class="mr-1.5 inline-block h-2.5 w-2.5 rounded-full border border-ink bg-blush"></span>Family lines</li>
-            <li><span class="mr-1.5 inline-block h-2.5 w-2.5 rounded-full border border-ink bg-pop"></span>Your core</li>
+          <div class="-mx-4 rounded-3xl border-[3px] border-ink bg-white p-0.5 shadow-[5px_5px_0_#111] sm:mx-0 sm:p-3">
+            <svg id="matrix-svg" viewBox="0 0 1000 1000" class="block h-auto w-full" role="img" aria-label="Destiny matrix chart"></svg>
+          </div>
+          <ul class="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-xs font-semibold text-mute">
+            <li><span class="legend-dot bg-[#b48cff]"></span>Crown points</li>
+            <li><span class="legend-dot bg-[#ffd84d]"></span>Your centre</li>
+            <li><span class="legend-dot bg-[#ffae5c]"></span>Love and money line</li>
+            <li><span class="legend-dot bg-[#ff7a7a]"></span>Root points</li>
+            <li><span class="legend-line bg-[#8b5cf6]"></span>Male generation line</li>
+            <li><span class="legend-line bg-[#e8456b]"></span>Female generation line</li>
           </ul>
         </div>
-        <div id="matrix-detail" class="tile p-6" aria-live="polite"></div>
+        <div id="matrix-detail" class="tile p-6 lg:sticky lg:top-24" aria-live="polite"></div>
       </div>
 
-      <h3 class="mt-10 text-2xl">Your three purposes</h3>
-      <p class="mb-4 text-sm text-mute">The matrix also reads your life in three chapters, each with its own focus.</p>
-      <div id="purposes" class="grid gap-4 md:grid-cols-3"></div>
+      <h3 class="mt-12 text-2xl">Love and money</h3>
+      <p class="mb-4 text-sm text-mute">The dashed line in the lower right of your chart. ♡ marks your love point and $ your money point.</p>
+      <div id="love-money" class="grid gap-4 md:grid-cols-3"></div>
 
-      <h3 class="mt-10 text-2xl">All 22 energies</h3>
-      <p class="mb-4 text-sm text-mute">Tap any energy to read it. Points in your matrix with that number light up.</p>
+      <h3 class="mt-12 text-2xl">Your key lines</h3>
+      <p class="mb-4 text-sm text-mute">Each outer point and the two numbers on its way to the centre, read together.</p>
+      <div id="key-lines" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"></div>
+
+      <h3 class="mt-12 text-2xl">Your life by age</h3>
+      <p class="mb-4 text-sm text-mute">The outer ring of the chart, from birth all the way round to 80. Your current age is highlighted. Tap any age to read it.</p>
+      <div id="age-ring" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"></div>
+
+      <h3 class="mt-12 text-2xl">Health map</h3>
+      <p class="mb-4 text-sm text-mute">Each energy centre read three ways: physical (the horizontal line of your chart), energy (the vertical line) and emotions (the two added together).</p>
+      <div class="overflow-x-auto rounded-2xl border-[2.5px] border-ink bg-white">
+        <table id="chakras" class="w-full min-w-[520px] text-left text-sm"></table>
+      </div>
+
+      <h3 class="mt-12 text-2xl">Your purposes</h3>
+      <p class="mb-4 text-sm text-mute">The matrix also reads your life in chapters, each with its own focus.</p>
+      <div id="purposes" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"></div>
+
+      <h3 class="mt-12 text-2xl">All 22 energies</h3>
+      <p class="mb-4 text-sm text-mute">Tap any energy to read it. Points in your chart with that number light up.</p>
       <div id="energy-chips" class="flex flex-wrap gap-2"></div>
 
       <details class="tile mt-8">
@@ -97,7 +113,14 @@ import ProfileForm from "@components/ProfileForm.astro";
   .e-chip b { margin-right: 4px; }
   .e-chip.mine { background: #ffd3e8; }
   .e-chip[aria-pressed="true"] { background: #111; color: #fff; }
-  .m-node.same circle { stroke: #ff6fb1; stroke-width: 5; }
+  .m-node.same .mc, .m-node.active .mc { stroke: #ff6fb1; stroke-width: 6; }
+  .m-age.same text:first-of-type, .m-age.active text:first-of-type { fill: #d0287a; font-weight: 800; }
+  .legend-dot { display: inline-block; width: 0.7rem; height: 0.7rem; margin-right: 0.35rem; border: 1.5px solid #111; border-radius: 999px; vertical-align: -1px; }
+  .legend-line { display: inline-block; width: 1.2rem; height: 0.25rem; margin-right: 0.35rem; border-radius: 2px; vertical-align: 2px; }
+  .age-row { display: flex; width: 100%; justify-content: space-between; gap: 0.4rem; border: 2px solid #111; border-radius: 0.6rem; background: #fff; padding: 0.15rem 0.5rem; font-size: 0.75rem; cursor: pointer; }
+  .age-row b { font-family: var(--font-display); font-size: 0.95rem; }
+  .age-row.is-now { background: #ffd3e8; }
+  .age-btn.active, .age-btn.same { outline: 3px solid #ff6fb1; outline-offset: 2px; }
   .m-node {
     cursor: pointer;
   }
@@ -124,6 +147,7 @@ import ProfileForm from "@components/ProfileForm.astro";
   import { NUMBERS, PERSONAL_YEAR, PERSONAL_MONTH, PERSONAL_DAY } from "../data/extras";
   import { getProfile, birthParts, firstName, lifePath, nameNumber, personalYear, personalMonth, personalDay, esc } from "../lib/cosmic";
   import { shareCard } from "../lib/share";
+  import { destinyMatrix, currentAgePoint, type DestinyMatrix, type AgePoint } from "../lib/matrix";
 
   const $ = (id: string) => document.getElementById(id)!;
 
@@ -222,94 +246,221 @@ import ProfileForm from "@components/ProfileForm.astro";
   $("num-print").addEventListener("click", () => window.print());
 
   // ---------- Destiny matrix ----------
-  const digitSum = (n: number) => String(n).split("").reduce((s, c) => s + Number(c), 0);
-  const reduce22 = (n: number) => {
-    while (n > 22) n = digitSum(n);
-    return n === 0 ? 22 : n;
-  };
   const energy = (n: number) => ENERGIES[n - 1];
 
-  const renderMatrix = (y: number, m: number, d: number) => {
-    const A = reduce22(d), B = reduce22(m), C = reduce22(digitSum(y));
-    const D = reduce22(A + B + C), E = reduce22(A + B + C + D);
-    const F = reduce22(A + B), G = reduce22(B + C), H = reduce22(C + D), I = reduce22(D + A);
-    const values: Record<string, number> = { A, B, C, D, E, F, G, H, I };
-    const pos: Record<string, [number, number]> = {
-      A: [30, 170], B: [170, 30], C: [310, 170], D: [170, 310], E: [170, 170],
-      F: [71, 71], G: [269, 71], H: [269, 269], I: [71, 269],
+  // Chart geometry, in a 1000 x 1000 box
+  const O = 500, R = 400, S = 283; // centre, outer points, square corners
+  const MAIN: Record<string, [number, number]> = {
+    A: [O - R, O], B: [O, O - R], C: [O + R, O], D: [O, O + R],
+    F: [O - S, O - S], G: [O + S, O - S], H: [O + S, O + S], I: [O - S, O + S],
+  };
+  const toward = ([x, y]: [number, number], t: number): [number, number] => [x + (O - x) * t, y + (O - y) * t];
+  const lerp = (a: [number, number], b: [number, number], t: number): [number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const POS: Record<string, [number, number]> = { ...MAIN, E: [O, O], J: [O + 86, O], K: [O + 140, O] };
+  for (const k of ["A", "B", "C", "D", "F", "G", "H", "I"]) {
+    POS[`${k}1`] = toward(MAIN[k], 0.19);
+    POS[`${k}2`] = toward(MAIN[k], 0.32);
+  }
+  POS.A3 = toward(MAIN.A, 0.63);
+  POS.B3 = toward(MAIN.B, 0.63);
+  POS.L = lerp(POS.D2, POS.C2, 0.25);
+  POS.X = lerp(POS.D2, POS.C2, 0.5);
+  POS.M = lerp(POS.D2, POS.C2, 0.75);
+
+  const PURPLE = "#b48cff", BLUE = "#7d9bff", CYAN = "#6fd6ea", GREEN = "#9be07a", YELLOW = "#ffd84d", ORANGE = "#ffae5c", RED = "#ff7a7a";
+  const FILL: Record<string, string> = {
+    A: PURPLE, B: PURPLE, C: RED, D: RED, E: YELLOW, A1: BLUE, B1: BLUE, A2: CYAN, B2: CYAN, A3: GREEN, B3: GREEN, C2: ORANGE, D2: ORANGE,
+  };
+  const RADIUS = (k: string) => (k === "E" ? 54 : "ABCD".includes(k) && k.length === 1 ? 46 : "FGHI".includes(k) && k.length === 1 ? 43 : k === "J" || k === "K" || k.length === 1 ? 24 : 26);
+
+  const node = (k: string, n: number) => {
+    const [x, y] = POS[k], r = RADIUS(k), big = r >= 43;
+    const fs = k === "E" ? 46 : big ? 38 : 22;
+    return `<g class="m-node" tabindex="0" role="button" data-k="${k}" aria-label="${POINTS[k].label}: ${n}, ${energy(n).name}">
+      ${big ? `<circle cx="${x + 5}" cy="${y + 5}" r="${r}" fill="#111" />` : ""}
+      <circle class="mc" cx="${x}" cy="${y}" r="${r}" fill="${FILL[k] || "#fff"}" stroke="#111" stroke-width="${big ? 4 : 3}" />
+      <text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" fill="#111" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="${fs}">${n}</text>
+    </g>`;
+  };
+
+  const drawChart = (mx: DestinyMatrix, nowAt: AgePoint) => {
+    const ring = ["A", "F", "B", "G", "C", "H", "D", "I"];
+    const poly = (ks: string[]) => ks.map((k) => MAIN[k].join(",")).join(" ");
+    const line = (a: [number, number], b: [number, number], extra: string) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" ${extra} />`;
+    const arrow = (k: string, colour: string) => {
+      const [x, y] = POS[k], dx = O - x, dy = O - y, len = Math.hypot(dx, dy);
+      const ex = x + (dx / len) * 34, ey = y + (dy / len) * 34;
+      const sx = O - (dx / len) * 62, sy = O - (dy / len) * 62;
+      return `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${colour}" stroke-width="4" marker-end="url(#arr-${colour.slice(1)})" />`;
     };
-    const g = $("matrix-nodes");
-    g.innerHTML = Object.keys(pos).map((k) => {
-      const [x, yy] = pos[k];
-      const big = "ABCDE".includes(k);
-      const r = k === "E" ? 30 : big ? 24 : 19;
-      const fill = k === "E" ? "#ff6fb1" : big ? "#f3d28b" : "#ffd3e8";
-      return `<g class="m-node" tabindex="0" role="button" data-k="${k}" aria-label="${POINTS[k].label}: ${values[k]}, ${energy(values[k]).name}">
-        <circle cx="${x}" cy="${yy}" r="${r}" fill="${fill}" stroke="#111" stroke-width="3" />
-        <text x="${x}" y="${yy}" text-anchor="middle" dominant-baseline="central" fill="#111" font-weight="800" font-size="${big ? 18 : 14}">${values[k]}</text>
+
+    // The age ring: dots on each edge, the energy outside, the age inside
+    let ringSvg = "";
+    mx.ages.forEach((a, i) => {
+      if (a.step === 0) return; // the main points carry these
+      const P = MAIN[ring[a.edge]], Q = MAIN[ring[(a.edge + 1) % 8]];
+      const [x, y] = lerp(P, Q, [0, 0.23, 0.335, 0.42, 0.5, 0.58, 0.665, 0.77][a.step]);
+      let nx = Q[1] - P[1], ny = -(Q[0] - P[0]);
+      const nl = Math.hypot(nx, ny); nx /= nl; ny /= nl;
+      if ((x - O) * nx + (y - O) * ny < 0) { nx = -nx; ny = -ny; }
+      const five = a.step === 4, now = a === nowAt;
+      ringSvg += `<g class="m-node m-age${now ? " m-now" : ""}" tabindex="0" role="button" data-k="age-${i}" aria-label="Age ${a.label}: ${a.n}, ${energy(a.n).name}">
+        <circle cx="${x + nx * 28}" cy="${y + ny * 28}" r="18" fill="${now ? "#ffd3e8" : "transparent"}" ${now ? 'stroke="#111" stroke-width="2.5"' : ""} />
+        <circle cx="${x}" cy="${y}" r="${five ? 8 : 5}" fill="${five ? "#fff" : "#111"}" stroke="#111" stroke-width="3" />
+        <text x="${x + nx * 28}" y="${y + ny * 28}" text-anchor="middle" dominant-baseline="central" font-size="${five ? 23 : 20}" font-weight="${five ? 800 : 600}" fill="#111" stroke="${now ? "#ffd3e8" : "#fff"}" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${a.n}</text>
+        <text x="${x - nx * 24}" y="${y - ny * 24}" text-anchor="middle" dominant-baseline="central" font-size="${five ? 15 : 11.5}" font-weight="${five ? 800 : 600}" fill="${five ? "#111" : "#6b6680"}" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${five ? `${a.label} yrs` : a.label}</text>
       </g>`;
+    });
+    // Ages at the eight main points, outside the chart
+    const ageTags = ring.map((k, i) => {
+      const [x, y] = MAIN[k], dx = x - O, dy = y - O, l = Math.hypot(dx, dy);
+      const tx = x + (dx / l) * 70, ty = y + (dy / l) * 70;
+      return `<text x="${tx}" y="${ty - 8}" text-anchor="middle" font-size="22" font-weight="800" fill="#111">${i * 10}</text>
+        <text x="${tx}" y="${ty + 12}" text-anchor="middle" font-size="13" font-weight="700" fill="#6b6680">years</text>`;
     }).join("");
 
-    const show = (k: string) => {
-      const n = values[k], e = energy(n), p = POINTS[k];
-      g.querySelectorAll(".m-node").forEach((el) => {
-        el.classList.toggle("active", el.getAttribute("data-k") === k);
-        el.classList.remove("same");
+    const pts = ["E", "J", "K", "A1", "A2", "A3", "B1", "B2", "B3", "C1", "C2", "D1", "D2", "F1", "F2", "G1", "G2", "H1", "H2", "I1", "I2", "X", "L", "M", "A", "B", "C", "D", "F", "G", "H", "I"];
+    const [hx, hy] = POS.L, [mx2, my2] = POS.M;
+    return `
+      <defs>
+        <marker id="arr-8b5cf6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#8b5cf6" /></marker>
+        <marker id="arr-e8456b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#e8456b" /></marker>
+      </defs>
+      <polygon points="${poly(ring)}" fill="none" stroke="#111" stroke-width="3" stroke-linejoin="round" />
+      <polygon points="${poly(["F", "G", "H", "I"])}" fill="none" stroke="#111" stroke-width="3.5" />
+      <polygon points="${poly(["A", "B", "C", "D"])}" fill="none" stroke="#111" stroke-width="3.5" />
+      ${line(MAIN.A, MAIN.C, 'stroke="#111" stroke-width="1.6"')}
+      ${line(MAIN.B, MAIN.D, 'stroke="#111" stroke-width="1.6"')}
+      ${line(MAIN.F, MAIN.H, 'stroke="#111" stroke-width="1.2" stroke-opacity="0.35"')}
+      ${line(MAIN.G, MAIN.I, 'stroke="#111" stroke-width="1.2" stroke-opacity="0.35"')}
+      ${arrow("F2", "#8b5cf6")}${arrow("H2", "#8b5cf6")}${arrow("G2", "#e8456b")}${arrow("I2", "#e8456b")}
+      <text font-size="16" font-weight="700" fill="#6d3fd6" stroke="#fff" stroke-width="5" paint-order="stroke" transform="translate(${O - 96} ${O - 122}) rotate(45)" text-anchor="middle">male generation line</text>
+      <text font-size="16" font-weight="700" fill="#c2304f" stroke="#fff" stroke-width="5" paint-order="stroke" transform="translate(${O + 96} ${O - 122}) rotate(-45)" text-anchor="middle">female generation line</text>
+      ${line(POS.D2, POS.C2, 'stroke="#111" stroke-width="2.5" stroke-dasharray="9 8"')}
+      <text x="${hx + 46}" y="${hy + 46}" text-anchor="middle" dominant-baseline="central" font-size="40" fill="#e8456b">♥</text>
+      <text x="${mx2 + 46}" y="${my2 + 46}" text-anchor="middle" dominant-baseline="central" font-size="40" font-weight="800" fill="#3fae3a">$</text>
+      ${ringSvg}
+      ${ageTags}
+      ${pts.map((k) => node(k, mx.p[k].n)).join("")}`;
+  };
+
+  const ageText = (n: number) => {
+    const e = energy(n);
+    return `<p class="mt-0.5 text-sm font-semibold text-rose">${e.theme}</p>
+      <div class="mt-4 space-y-3 text-sm leading-relaxed">
+        <p><span class="font-bold text-[#15803d]">In balance:</span> ${e.plus}</p>
+        <p><span class="font-bold text-rose">Out of balance:</span> ${e.minus}</p>
+        <p><span class="font-bold text-violet">Try this:</span> ${e.tip}</p>
+      </div>`;
+  };
+
+  const renderMatrix = (y: number, m: number, d: number) => {
+    const mx = destinyMatrix(y, m, d);
+    const v = (k: string) => mx.p[k].n;
+    const birth = new Date(y, m - 1, d);
+    const age = (Date.now() - birth.getTime()) / (365.2425 * 86400000);
+    const nowAt = currentAgePoint(mx.ages, age);
+    const svg = $("matrix-svg");
+    svg.innerHTML = drawChart(mx, nowAt);
+
+    const nodes = () => [...document.querySelectorAll<SVGGElement>("#matrix .m-node, #matrix .age-btn")];
+    const mark = (k: string | null, same?: number) =>
+      nodes().forEach((el) => {
+        const key = el.getAttribute("data-k")!;
+        el.classList.toggle("active", key === k);
+        const val = key.startsWith("age-") ? mx.ages[Number(key.slice(4))].n : mx.p[key]?.n;
+        el.classList.toggle("same", same !== undefined && val === same);
       });
-      $("matrix-detail").innerHTML = `
-        <p class="kicker">${p.label} · ${n}</p>
-        <p class="mt-1 font-display text-3xl font-bold">${e.name}</p>
-        <p class="mt-0.5 text-sm font-semibold text-rose">${e.theme}</p>
-        <p class="mt-3 text-sm leading-relaxed text-mute">${p.long}</p>
-        <div class="mt-4 space-y-3 text-sm leading-relaxed">
-          <p><span class="font-bold text-[#15803d]">In balance:</span> ${e.plus}</p>
-          <p><span class="font-bold text-rose">Out of balance:</span> ${e.minus}</p>
-          <p><span class="font-bold text-violet">Try this:</span> ${e.tip}</p>
-        </div>`;
+
+    const show = (k: string, scroll = false) => {
+      if (k.startsWith("age-")) {
+        const a = mx.ages[Number(k.slice(4))];
+        $("matrix-detail").innerHTML = `
+          <p class="kicker">Age ${a.label}${a === nowAt ? " · you are here" : ""} · ${a.n}</p>
+          <p class="mt-1 font-display text-3xl font-bold">${energy(a.n).name}</p>
+          ${ageText(a.n)}
+          <p class="mt-4 text-xs leading-relaxed text-mute">The outer ring shows the energy of each stage of life. It is a theme to notice around that age, not a fixed event.</p>`;
+      } else {
+        const n = v(k), e = energy(n), p = POINTS[k];
+        $("matrix-detail").innerHTML = `
+          <p class="kicker">${p.label} · ${n}</p>
+          <p class="mt-1 font-display text-3xl font-bold">${e.name}</p>
+          ${ageText(n)}
+          <p class="mt-4 text-sm leading-relaxed text-mute">${p.long}</p>
+          <p class="mt-2 font-mono text-[0.7rem] text-mute">${k} = ${mx.p[k].calc}</p>`;
+      }
+      mark(k);
+      if (scroll) $("matrix-detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
     };
-    g.querySelectorAll<SVGGElement>(".m-node").forEach((el) => {
-      const k = el.getAttribute("data-k")!;
-      el.addEventListener("click", () => show(k));
-      el.addEventListener("keydown", (ev) => {
-        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); show(k); }
+    const wire = (root: ParentNode) =>
+      root.querySelectorAll<HTMLElement | SVGGElement>("[data-k]").forEach((el) => {
+        const k = el.getAttribute("data-k")!;
+        el.addEventListener("click", () => show(k, true));
+        if (el.tagName !== "BUTTON") el.addEventListener("keydown", (ev) => {
+          const kev = ev as KeyboardEvent;
+          if (kev.key === "Enter" || kev.key === " ") { kev.preventDefault(); show(k, true); }
+        });
       });
-    });
+    wire(svg);
     show("E");
 
-    // All 22 energies: tap one to read it and light up matching points
-    const used = new Set(Object.values(values));
-    $("energy-chips").innerHTML = ENERGIES.map((e) => `<button type="button" class="e-chip ${used.has(e.n) ? "mine" : ""}" data-e="${e.n}" aria-pressed="false"><b>${e.n}</b>${e.name}</button>`).join("");
-    $("energy-chips").querySelectorAll<HTMLButtonElement>(".e-chip").forEach((b) =>
-      b.addEventListener("click", () => {
-        const n = Number(b.dataset.e), e = energy(n);
-        $("energy-chips").querySelectorAll(".e-chip").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-        g.querySelectorAll<SVGGElement>(".m-node").forEach((el) => {
-          el.classList.remove("active");
-          el.classList.toggle("same", values[el.getAttribute("data-k")!] === n);
-        });
-        const where = Object.keys(values).filter((k) => values[k] === n).map((k) => POINTS[k].label);
-        $("matrix-detail").innerHTML = `
-          <p class="kicker">Energy ${n}${where.length ? ` · in your ${where.join(", ")}` : " · not in your matrix"}</p>
-          <p class="mt-1 font-display text-3xl font-bold">${e.name}</p>
-          <p class="mt-0.5 text-sm font-semibold text-rose">${e.theme}</p>
-          <div class="mt-4 space-y-3 text-sm leading-relaxed">
-            <p><span class="font-bold text-[#15803d]">In balance:</span> ${e.plus}</p>
-            <p><span class="font-bold text-rose">Out of balance:</span> ${e.minus}</p>
-            <p><span class="font-bold text-violet">Try this:</span> ${e.tip}</p>
-          </div>`;
-        $("matrix-detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }),
-    );
+    // Love and money
+    const lm: [string, string, string][] = [["L", "♥ Love point", "bg-blush"], ["X", "Where love and money meet", "bg-butter"], ["M", "$ Money point", "bg-mint"]];
+    $("love-money").innerHTML = lm.map(([k, title, tint]) => `
+      <button type="button" class="age-btn tile tile-hover ${tint} block text-left" data-k="${k}">
+        <p class="kicker">${title}</p>
+        <p class="mt-1 font-display text-2xl font-bold">${v(k)} · ${energy(v(k)).name}</p>
+        <p class="mt-2 text-sm leading-relaxed">${POINTS[k].short}: ${energy(v(k)).theme}.</p>
+      </button>`).join("") + `
+      <p class="text-xs text-mute md:col-span-3">Love line: ${v("D2")} → ${v("L")} → ${v("X")} · Money line: ${v("X")} → ${v("M")} → ${v("C2")}. The orange ends come from your karmic tail (${v("D2")}) and your material path (${v("C2")}).</p>`;
 
-    const sky = reduce22(B + D), earth = reduce22(A + C);
-    const personal = reduce22(sky + earth);
-    const father = reduce22(F + I), mother = reduce22(G + H);
-    const social = reduce22(father + mother);
-    const spiritual = reduce22(personal + social);
+    // Key lines
+    const keyLine = (title: string, ks: string[], text: string, tint: string) => `
+      <div class="tile ${tint}">
+        <p class="kicker">${title}</p>
+        <p class="mt-1 flex flex-wrap gap-2">${ks.map((k) => `<button type="button" class="age-btn e-chip" data-k="${k}"><b>${v(k)}</b>${energy(v(k)).name.replace(/^The /, "")}</button>`).join("")}</p>
+        <p class="mt-3 text-sm leading-relaxed">${text}</p>
+      </div>`;
+    $("key-lines").innerHTML =
+      keyLine("Personality", ["A", "A1", "A2"], "How you come across, from first impression to the self you grow into.", "bg-lilac") +
+      keyLine("Talents", ["B", "B1", "B2"], "Gifts you were born with and the ones that grow with practice.", "bg-sky") +
+      keyLine("Material path", ["C", "C1", "C2"], "Work, money and the way you build things that last.", "bg-peach") +
+      keyLine(`Karmic tail ${v("D")}-${v("D1")}-${v("D2")}`, ["D", "D1", "D2"], "The lesson you came to learn, often read as three numbers together.", "bg-blush");
+
+    // Life by age
+    const ringNames = ["A", "F", "B", "G", "C", "H", "D", "I"];
+    $("age-ring").innerHTML = ringNames.map((_, edge) => `
+      <div class="tile !p-4 ${nowAt.edge === edge ? "bg-butter" : "bg-white"}">
+        <p class="kicker">Ages ${edge * 10} to ${edge * 10 + 10}</p>
+        <ul class="mt-2 grid grid-cols-2 gap-1.5">
+          ${mx.ages.map((a, i) => ({ a, i })).filter(({ a }) => a.edge === edge).map(({ a, i }) => `
+            <li><button type="button" class="age-btn age-row ${a === nowAt ? "is-now" : ""}" data-k="age-${i}">
+              <span class="text-mute">${a.label}</span><b>${a.n}</b>
+            </button></li>`).join("")}
+        </ul>
+      </div>`).join("");
+
+    // Health map
+    const cell = (n: number) => `<td class="px-3 py-2 text-center font-display text-lg font-bold">${n}</td>`;
+    $("chakras").innerHTML = `
+      <thead class="bg-ink text-white"><tr>
+        <th class="px-3 py-2">Energy centre</th><th class="px-3 py-2 text-center">Physical</th><th class="px-3 py-2 text-center">Energy</th><th class="px-3 py-2 text-center">Emotions</th>
+      </tr></thead>
+      <tbody>
+        ${mx.chakras.map((c) => `<tr class="border-t-2 border-ink/10">
+          <td class="px-3 py-2"><span class="flex items-center gap-2"><span class="h-4 w-4 shrink-0 rounded-full border-2 border-ink" style="background:${c.colour}"></span><span><b>${c.name}</b><br /><span class="text-xs text-mute">${c.theme}</span></span></span></td>
+          ${cell(c.physics)}${cell(c.energy)}${cell(c.emotions)}
+        </tr>`).join("")}
+        <tr class="border-t-[2.5px] border-ink bg-butter"><td class="px-3 py-2 font-bold">Total</td>${cell(mx.total.physics)}${cell(mx.total.energy)}${cell(mx.total.emotions)}</tr>
+      </tbody>`;
+
+    // Purposes
+    const P = mx.purposes;
     const purposes: [string, number, string, string][] = [
-      ["personal", personal, `sky line ${sky} (talents ${B} + lesson ${D}) + earth line ${earth} (personality ${A} + material ${C})`, "bg-sky"],
-      ["social", social, `father's line ${father} (${F} + ${I}) + mother's line ${mother} (${G} + ${H})`, "bg-peach"],
-      ["spiritual", spiritual, `personal ${personal} + social ${social}`, "bg-lilac"],
+      ["personal", P.personal, `sky ${P.sky} (B ${v("B")} + D ${v("D")}) + earth ${P.earth} (A ${v("A")} + C ${v("C")})`, "bg-sky"],
+      ["social", P.social, `male line ${P.male} (F ${v("F")} + H ${v("H")}) + female line ${P.female} (G ${v("G")} + I ${v("I")})`, "bg-peach"],
+      ["spiritual", P.spiritual, `personal ${P.personal} + social ${P.social}`, "bg-lilac"],
+      ["planetary", P.planetary, `social ${P.social} + spiritual ${P.spiritual}`, "bg-mint"],
     ];
     $("purposes").innerHTML = purposes.map(([key, n, how, tint]) => {
       const p = PURPOSES[key], e = energy(n);
@@ -323,21 +474,34 @@ import ProfileForm from "@components/ProfileForm.astro";
       </div>`;
     }).join("");
 
-    const yd = String(y).split("").join(" + ");
-    const line = (label: string, calc: string, v: number) =>
-      `<p><span class="font-semibold">${label}</span> = ${calc} = <span class="font-bold text-rose">${v}</span> <span class="text-mute">(${energy(v).name})</span></p>`;
-    const sumNote = (raw: number) => (raw > 22 ? `${raw} → ${String(raw).split("").join(" + ")}` : `${raw}`);
+    wire($("love-money")); wire($("key-lines")); wire($("age-ring"));
+
+    // All 22 energies: tap one to read it and light up matching points
+    const used = new Set(Object.values(mx.p).map((x) => x.n));
+    $("energy-chips").innerHTML = ENERGIES.map((e) => `<button type="button" class="e-chip ${used.has(e.n) ? "mine" : ""}" data-e="${e.n}" aria-pressed="false"><b>${e.n}</b>${e.name}</button>`).join("");
+    $("energy-chips").querySelectorAll<HTMLButtonElement>(".e-chip").forEach((b) =>
+      b.addEventListener("click", () => {
+        const n = Number(b.dataset.e), e = energy(n);
+        $("energy-chips").querySelectorAll(".e-chip").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        mark(null, n);
+        const where = Object.keys(mx.p).filter((k) => mx.p[k].n === n).map((k) => POINTS[k].label);
+        $("matrix-detail").innerHTML = `
+          <p class="kicker">Energy ${n}${where.length ? ` · ${where.length} point${where.length > 1 ? "s" : ""} in your chart` : " · not in your chart"}</p>
+          <p class="mt-1 font-display text-3xl font-bold">${e.name}</p>
+          ${ageText(n)}
+          ${where.length ? `<p class="mt-4 text-xs leading-relaxed text-mute">In your ${where.join(", ")}.</p>` : ""}`;
+        $("matrix-detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }),
+    );
+
+    // Every formula, in chart order
+    const order = ["A", "B", "C", "D", "E", "A1", "A2", "A3", "B1", "B2", "B3", "C1", "C2", "D1", "D2", "F", "G", "H", "I", "J", "K", "F1", "F2", "G1", "G2", "H1", "H2", "I1", "I2", "X", "L", "M"];
     $("matrix-math").innerHTML = `
       <p>Every number is kept between 1 and 22, one for each major arcana card. Anything above 22 is reduced by adding its digits together (for example 25 → 2 + 5 = 7).</p>
-      ${line("A · Personality", `your birth day, ${sumNote(d)}`, A)}
-      ${line("B · Talents", `your birth month, ${m}`, B)}
-      ${line("C · Material path", `the digits of your birth year, ${yd} = ${sumNote(digitSum(y))}`, C)}
-      ${line("D · Karmic lesson", `A + B + C = ${sumNote(A + B + C)}`, D)}
-      ${line("E · Comfort zone", `A + B + C + D = ${sumNote(A + B + C + D)}`, E)}
-      ${line("F · Father's gifts", `A + B = ${sumNote(A + B)}`, F)}
-      ${line("G · Mother's gifts", `B + C = ${sumNote(B + C)}`, G)}
-      ${line("H · Mother's lessons", `C + D = ${sumNote(C + D)}`, H)}
-      ${line("I · Father's lessons", `D + A = ${sumNote(D + A)}`, I)}
+      <div class="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+        ${order.map((k) => `<p><span class="font-semibold">${k} · ${POINTS[k].label}</span> = ${mx.p[k].calc.replace(/ = [^=]*$/, "")} = <span class="font-bold text-rose">${v(k)}</span></p>`).join("")}
+      </div>
+      <p>The age ring: between two neighbouring points (10 years apart), the 5-year mark adds them together, the 2.5 and 7.5 marks add that to each end, and the points in between add their two neighbours.</p>
       <p class="pt-2 text-xs text-mute">The destiny matrix is a modern numerology system, so treat it as a mirror for reflection rather than a prediction.</p>`;
   };
 

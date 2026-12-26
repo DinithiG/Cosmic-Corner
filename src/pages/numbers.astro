@@ -66,9 +66,15 @@ import ProfileForm from "@components/ProfileForm.astro";
         <div id="matrix-detail" class="tile p-6 lg:sticky lg:top-24" aria-live="polite"></div>
       </div>
 
-      <h3 class="mt-12 text-2xl">Love and money</h3>
-      <p class="mb-4 text-sm text-mute">The dashed line in the lower right of your chart. ♥ marks your love point and $ your money point: together they describe the partner you are drawn to and the work that suits you.</p>
-      <div id="love-money" class="grid gap-4 lg:grid-cols-3"></div>
+      <p id="lm-hint" class="mt-4 text-sm text-mute">Tap the ♥ or $ on your chart, or any point on the dashed line, to open your love and money reading.</p>
+      <section id="lm-wrap" hidden>
+        <div class="mt-12 flex items-center justify-between gap-3">
+          <h3 class="text-2xl">Love and money</h3>
+          <button type="button" id="lm-close" class="btn !px-3 !py-1.5 text-sm">Hide</button>
+        </div>
+        <p class="mb-4 text-sm text-mute">The dashed line in the lower right of your chart. ♥ marks your love point and $ your money point: together they describe the partner you are drawn to and the work that suits you.</p>
+        <div id="love-money" class="grid gap-4 lg:grid-cols-3"></div>
+      </section>
 
       <h3 class="mt-12 text-2xl">Your key lines</h3>
       <p class="mb-4 text-sm text-mute">Each outer point and the two numbers on its way to the centre, read together.</p>
@@ -122,7 +128,7 @@ import ProfileForm from "@components/ProfileForm.astro";
   .age-row b { font-family: var(--font-display); font-size: 0.95rem; }
   .age-row.is-now { background: #ffd3e8; }
   .age-btn.active, .age-btn.same { outline: 3px solid #ff6fb1; outline-offset: 2px; }
-  .m-node {
+  .m-node, .m-sym {
     cursor: pointer;
   }
   .m-node circle {
@@ -339,8 +345,8 @@ import ProfileForm from "@components/ProfileForm.astro";
       <text font-size="16" font-weight="700" fill="#6d3fd6" stroke="#fff" stroke-width="5" paint-order="stroke" transform="translate(${O - 96} ${O - 122}) rotate(45)" text-anchor="middle">male generation line</text>
       <text font-size="16" font-weight="700" fill="#c2304f" stroke="#fff" stroke-width="5" paint-order="stroke" transform="translate(${O + 96} ${O - 122}) rotate(-45)" text-anchor="middle">female generation line</text>
       ${line(POS.D2, POS.C2, 'stroke="#111" stroke-width="2.5" stroke-dasharray="9 8"')}
-      <text x="${hx + 46}" y="${hy + 46}" text-anchor="middle" dominant-baseline="central" font-size="40" fill="#e8456b">♥</text>
-      <text x="${mx2 + 46}" y="${my2 + 46}" text-anchor="middle" dominant-baseline="central" font-size="40" font-weight="800" fill="#3fae3a">$</text>
+      <g class="m-sym" data-k="L" tabindex="0" role="button" aria-label="Open your love reading"><text x="${hx + 46}" y="${hy + 46}" text-anchor="middle" dominant-baseline="central" font-size="40" fill="#e8456b">♥</text></g>
+      <g class="m-sym" data-k="M" tabindex="0" role="button" aria-label="Open your money reading"><text x="${mx2 + 46}" y="${my2 + 46}" text-anchor="middle" dominant-baseline="central" font-size="40" font-weight="800" fill="#3fae3a">$</text></g>
       ${ringSvg}
       ${ageTags}
       ${pts.map((k) => node(k, mx.p[k].n)).join("")}`;
@@ -393,6 +399,10 @@ import ProfileForm from "@components/ProfileForm.astro";
         el.classList.toggle("same", same !== undefined && val === same);
       });
 
+    const LM_KEYS = new Set(["L", "M", "X", "D2", "C2"]);
+    const openLM = () => { $("lm-wrap").hidden = false; $("lm-hint").hidden = true; };
+    $("lm-wrap").hidden = true; $("lm-hint").hidden = false;
+    $("lm-close").onclick = () => { $("lm-wrap").hidden = true; $("lm-hint").hidden = false; };
     const show = (k: string, scroll = false) => {
       if (k.startsWith("age-")) {
         const a = mx.ages[Number(k.slice(4))];
@@ -413,6 +423,7 @@ import ProfileForm from "@components/ProfileForm.astro";
           <p class="mt-2 font-mono text-[0.7rem] text-mute">${k} = ${mx.p[k].calc}</p>`;
       }
       mark(k);
+      if (LM_KEYS.has(k)) openLM();
       if (scroll) $("matrix-detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
     };
     const wire = (root: ParentNode) =>

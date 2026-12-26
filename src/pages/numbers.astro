@@ -67,15 +67,16 @@ import ProfileForm from "@components/ProfileForm.astro";
       </div>
 
       <h3 class="mt-12 text-2xl">Love and money</h3>
-      <p class="mb-4 text-sm text-mute">The dashed line in the lower right of your chart. ♡ marks your love point and $ your money point.</p>
-      <div id="love-money" class="grid gap-4 md:grid-cols-3"></div>
+      <p class="mb-4 text-sm text-mute">The dashed line in the lower right of your chart. ♥ marks your love point and $ your money point: together they describe the partner you are drawn to and the work that suits you.</p>
+      <div id="love-money" class="grid gap-4 lg:grid-cols-3"></div>
 
       <h3 class="mt-12 text-2xl">Your key lines</h3>
       <p class="mb-4 text-sm text-mute">Each outer point and the two numbers on its way to the centre, read together.</p>
       <div id="key-lines" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"></div>
 
       <h3 class="mt-12 text-2xl">Your life by age</h3>
-      <p class="mb-4 text-sm text-mute">The outer ring of the chart, from birth all the way round to 80. Your current age is highlighted. Tap any age to read it.</p>
+      <p class="mb-4 text-sm text-mute">The outer ring of the chart, from birth all the way round to 80. Each age has its own theme: tap any age to see what that period tends to bring.</p>
+      <div id="age-now" class="mb-4 grid gap-4 md:grid-cols-2"></div>
       <div id="age-ring" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"></div>
 
       <h3 class="mt-12 text-2xl">Health map</h3>
@@ -147,6 +148,7 @@ import ProfileForm from "@components/ProfileForm.astro";
   import { NUMBERS, PERSONAL_YEAR, PERSONAL_MONTH, PERSONAL_DAY } from "../data/extras";
   import { getProfile, birthParts, firstName, lifePath, nameNumber, personalYear, personalMonth, personalDay, esc } from "../lib/cosmic";
   import { shareCard } from "../lib/share";
+  import { LIFE } from "../data/matrix-life";
   import { destinyMatrix, currentAgePoint, type DestinyMatrix, type AgePoint } from "../lib/matrix";
 
   const $ = (id: string) => document.getElementById(id)!;
@@ -354,6 +356,25 @@ import ProfileForm from "@components/ProfileForm.astro";
       </div>`;
   };
 
+  const yearText = (n: number) => {
+    const l = LIFE[n];
+    return `<p class="mt-2 font-semibold text-rose">${l.year}</p>
+      <div class="mt-3 space-y-2.5 text-sm leading-relaxed">
+        <p><span class="font-bold text-[#15803d]">Often brings:</span> ${l.brings}</p>
+        <p><span class="font-bold text-violet">Take care:</span> ${l.care}</p>
+      </div>`;
+  };
+  const careerChips = (list: string[]) => `<span class="mt-2 flex flex-wrap gap-1.5">${list.map((c) => `<span class="chip !px-2.5 !py-0.5 !text-xs">${c}</span>`).join("")}</span>`;
+  // Extra readings for the points on the love and money lines
+  const extraFor = (k: string, n: number) => {
+    const l = LIFE[n];
+    if (k === "L") return `<div class="mt-4 rounded-xl border-2 border-ink bg-blush p-3 text-sm leading-relaxed"><p class="font-bold">♥ Your kind of partner</p><p class="mt-1">${l.partner}</p></div>`;
+    if (k === "D2") return `<div class="mt-4 rounded-xl border-2 border-ink bg-blush p-3 text-sm leading-relaxed"><p class="font-bold">♥ What you need in love</p><p class="mt-1">${l.need}</p></div>`;
+    if (k === "M" || k === "C2" || k === "C" || k === "C1") return `<div class="mt-4 rounded-xl border-2 border-ink bg-mint p-3 text-sm leading-relaxed"><p class="font-bold">$ Work that suits this energy</p>${careerChips(l.careers)}<p class="mt-2">${l.workStyle}</p></div>`;
+    if (k === "X") return `<div class="mt-4 rounded-xl border-2 border-ink bg-butter p-3 text-sm leading-relaxed"><p class="font-bold">Where love and money meet</p><p class="mt-1">In love: ${l.need} In work: ${l.workStyle}</p></div>`;
+    return "";
+  };
+
   const renderMatrix = (y: number, m: number, d: number) => {
     const mx = destinyMatrix(y, m, d);
     const v = (k: string) => mx.p[k].n;
@@ -378,13 +399,15 @@ import ProfileForm from "@components/ProfileForm.astro";
         $("matrix-detail").innerHTML = `
           <p class="kicker">Age ${a.label}${a === nowAt ? " · you are here" : ""} · ${a.n}</p>
           <p class="mt-1 font-display text-3xl font-bold">${energy(a.n).name}</p>
-          ${ageText(a.n)}
-          <p class="mt-4 text-xs leading-relaxed text-mute">The outer ring shows the energy of each stage of life. It is a theme to notice around that age, not a fixed event.</p>`;
+          ${yearText(a.n)}
+          <details class="mt-4 text-sm"><summary class="cursor-pointer font-bold">More about energy ${a.n}</summary>${ageText(a.n)}</details>
+          <p class="mt-4 text-xs leading-relaxed text-mute">The outer ring shows the theme of each stage of life. It is something to notice around that age, not a fixed event.</p>`;
       } else {
         const n = v(k), e = energy(n), p = POINTS[k];
         $("matrix-detail").innerHTML = `
           <p class="kicker">${p.label} · ${n}</p>
           <p class="mt-1 font-display text-3xl font-bold">${e.name}</p>
+          ${extraFor(k, n)}
           ${ageText(n)}
           <p class="mt-4 text-sm leading-relaxed text-mute">${p.long}</p>
           <p class="mt-2 font-mono text-[0.7rem] text-mute">${k} = ${mx.p[k].calc}</p>`;
@@ -405,14 +428,36 @@ import ProfileForm from "@components/ProfileForm.astro";
     show("E");
 
     // Love and money
-    const lm: [string, string, string][] = [["L", "♥ Love point", "bg-blush"], ["X", "Where love and money meet", "bg-butter"], ["M", "$ Money point", "bg-mint"]];
-    $("love-money").innerHTML = lm.map(([k, title, tint]) => `
-      <button type="button" class="age-btn tile tile-hover ${tint} block text-left" data-k="${k}">
-        <p class="kicker">${title}</p>
-        <p class="mt-1 font-display text-2xl font-bold">${v(k)} · ${energy(v(k)).name}</p>
-        <p class="mt-2 text-sm leading-relaxed">${POINTS[k].short}: ${energy(v(k)).theme}.</p>
-      </button>`).join("") + `
-      <p class="text-xs text-mute md:col-span-3">Love line: ${v("D2")} → ${v("L")} → ${v("X")} · Money line: ${v("X")} → ${v("M")} → ${v("C2")}. The orange ends come from your karmic tail (${v("D2")}) and your material path (${v("C2")}).</p>`;
+    const love = LIFE[v("L")], need = LIFE[v("D2")], meet = LIFE[v("X")];
+    const money = LIFE[v("M")], flow = LIFE[v("C2")];
+    const careers = [...new Set([...money.careers, ...flow.careers])];
+    const pointBtn = (k: string, label: string) => `<button type="button" class="age-btn e-chip" data-k="${k}"><b>${v(k)}</b>${label}</button>`;
+    $("love-money").innerHTML = `
+      <div class="tile bg-blush">
+        <p class="kicker">♥ Your love line</p>
+        <p class="mt-2 flex flex-wrap gap-1.5">${pointBtn("D2", "need")}${pointBtn("L", "partner")}${pointBtn("X", "meeting point")}</p>
+        <p class="mt-4 font-display text-xl font-bold">Your kind of partner</p>
+        <p class="mt-1 text-sm leading-relaxed">${love.partner}</p>
+        <p class="mt-4 font-display text-xl font-bold">What you need in love</p>
+        <p class="mt-1 text-sm leading-relaxed">${need.need}</p>
+        <p class="mt-4 text-xs leading-relaxed text-mute">Love point ${v("L")} (${energy(v("L")).name}) describes who you are drawn to. ${v("D2")} (${energy(v("D2")).name}) is what makes you feel safe.</p>
+      </div>
+      <div class="tile bg-mint">
+        <p class="kicker">$ Your money and career line</p>
+        <p class="mt-2 flex flex-wrap gap-1.5">${pointBtn("M", "money")}${pointBtn("C2", "flow")}${pointBtn("X", "meeting point")}</p>
+        <p class="mt-4 font-display text-xl font-bold">Careers that suit you</p>
+        ${careerChips(careers)}
+        <p class="mt-4 font-display text-xl font-bold">How money comes to you</p>
+        <p class="mt-1 text-sm leading-relaxed">${money.workStyle}</p>
+        <p class="mt-2 text-sm leading-relaxed">${flow.workStyle}</p>
+      </div>
+      <div class="tile bg-butter">
+        <p class="kicker">Where love and money meet · ${v("X")}</p>
+        <p class="mt-1 font-display text-2xl font-bold">${energy(v("X")).name}</p>
+        <p class="mt-3 text-sm leading-relaxed"><span class="font-bold">In love:</span> ${meet.need}</p>
+        <p class="mt-2 text-sm leading-relaxed"><span class="font-bold">In work:</span> ${meet.workStyle}</p>
+        <p class="mt-4 text-xs leading-relaxed text-mute">This point sits where the two lines cross. When it is in balance, love and money tend to flow together.</p>
+      </div>`;
 
     // Key lines
     const keyLine = (title: string, ks: string[], text: string, tint: string) => `
@@ -429,12 +474,22 @@ import ProfileForm from "@components/ProfileForm.astro";
 
     // Life by age
     const ringNames = ["A", "F", "B", "G", "C", "H", "D", "I"];
+    const idx = mx.ages.indexOf(nowAt), nextAt = mx.ages[(idx + 1) % mx.ages.length];
+    $("age-now").innerHTML = `
+      <div class="tile bg-butter">
+        <p class="kicker">Now · age ${nowAt.label} · ${nowAt.n} ${energy(nowAt.n).name}</p>
+        ${yearText(nowAt.n)}
+      </div>
+      <div class="tile bg-white">
+        <p class="kicker">Next · age ${nextAt.label} · ${nextAt.n} ${energy(nextAt.n).name}</p>
+        ${yearText(nextAt.n)}
+      </div>`;
     $("age-ring").innerHTML = ringNames.map((_, edge) => `
       <div class="tile !p-4 ${nowAt.edge === edge ? "bg-butter" : "bg-white"}">
         <p class="kicker">Ages ${edge * 10} to ${edge * 10 + 10}</p>
         <ul class="mt-2 grid grid-cols-2 gap-1.5">
           ${mx.ages.map((a, i) => ({ a, i })).filter(({ a }) => a.edge === edge).map(({ a, i }) => `
-            <li><button type="button" class="age-btn age-row ${a === nowAt ? "is-now" : ""}" data-k="age-${i}">
+            <li><button type="button" class="age-btn age-row ${a === nowAt ? "is-now" : ""}" data-k="age-${i}" title="${LIFE[a.n].year}">
               <span class="text-mute">${a.label}</span><b>${a.n}</b>
             </button></li>`).join("")}
         </ul>

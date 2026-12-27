@@ -3,6 +3,7 @@ import { SIGNS, HOROSCOPE, sunSign, type Sign } from "../data/signs";
 import { ASPECTS, ELEMENT_PAIRS, MODALITY_PAIRS, modalityKey, PHASES } from "../data/extras";
 import { findCity } from "../data/cities";
 import { sunLongitude, previousNewMoon, upcomingPhases } from "./astro";
+import { planetLongitude, isRetrograde, PLANET_KEYS, type PlanetKey } from "./planets";
 
 // ---------- Storage ----------
 export const store = {
@@ -197,6 +198,25 @@ export const risingSign = (p: Profile) => {
   const eps = 23.4393 * rad;
   const asc = Math.atan2(Math.cos(ramc), -(Math.sin(ramc) * Math.cos(eps) + Math.tan(city.lat * rad) * Math.sin(eps))) / rad;
   return signAtLongitude(asc);
+};
+
+// Every planet's sign at birth. Without a birth time we use midday and flag a planet that
+// changed sign during that day, the same way the moon sign does.
+export interface ChartPlanet { key: PlanetKey; sign: Sign; deg: number; retro: boolean; alt: Sign | null }
+export const birthChart = (p: Profile): ChartPlanet[] => {
+  const t = birthMoment(p);
+  return PLANET_KEYS.map((key) => {
+    const lon = planetLongitude(key, t);
+    const sign = signAtLongitude(lon);
+    let alt: Sign | null = null;
+    if (!p.time) {
+      for (const h of [-12, 12]) {
+        const other = signAtLongitude(planetLongitude(key, new Date(t.getTime() + h * 3600000)));
+        if (other !== sign) alt = other;
+      }
+    }
+    return { key, sign, deg: lon % 30, retro: isRetrograde(key, t), alt };
+  });
 };
 
 // ---------- Numerology ----------

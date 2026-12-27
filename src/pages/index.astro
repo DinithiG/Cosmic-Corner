@@ -92,6 +92,7 @@ const tools = [
           <ProfileForm id="edit-form" compact />
         </div>
         <div id="chart-tiles" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+        <div id="natal" class="mt-10"></div>
       </div>
     </section>
 
@@ -213,6 +214,22 @@ const tools = [
   }
   .weather :global(a.wtile:hover) { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 #111; }
   .weather :global(.wbig) { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; line-height: 1.1; }
+  #natal :global(.natal-list) { display: grid; gap: 0.6rem; }
+  #natal :global(.natal-row) {
+    display: grid; grid-template-columns: auto 1fr auto; gap: 0.85rem; align-items: start;
+    border: 2.5px solid #111; border-radius: 16px; background: #fff; padding: 0.75rem 0.9rem;
+  }
+  #natal :global(.natal-glyph) {
+    display: grid; place-items: center; width: 38px; height: 38px; border-radius: 999px; background: var(--color-indigo);
+    color: var(--color-gold); font-size: 1.2rem; border: 2px solid #111;
+  }
+  #natal :global(.natal-sign) {
+    display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; border: 2px solid #111; font-size: 1.1rem;
+  }
+  @media (max-width: 639px) {
+    #natal :global(.natal-row) { grid-template-columns: auto 1fr; padding: 0.7rem; gap: 0.7rem; }
+    #natal :global(.natal-sign) { display: none; }
+  }
   .affirm {
     border: 2.5px dashed rgba(17, 17, 17, 0.45); border-radius: 18px; padding: 1rem 1.25rem;
     text-align: center; font-family: var(--font-display); font-style: italic; font-size: clamp(1.25rem, 2.6vw, 1.6rem); font-weight: 600;
@@ -221,11 +238,13 @@ const tools = [
 
 <script>
   import {
-    getProfile, firstName, birthParts, profileSign, natalMoon, risingSign, lifePath, personalYear, personalMonth, seeded, pick,
+    getProfile, firstName, birthParts, profileSign, natalMoon, risingSign, birthChart, lifePath, personalYear, personalMonth, seeded, pick,
     horoscope, starRow, moonPhase, moonLongitude, signAtLongitude, moonSVG, greeting, niceDate, store, dayKey, esc, vs,
   } from "../lib/cosmic";
   import { NUMBERS, PERSONAL_YEAR, PERSONAL_MONTH, RISING } from "../data/extras";
   import { chineseSign } from "../data/chinese";
+  import { PLANETS, SUN_TEXT, ELEMENT_TEXT, MODE_TEXT, SUN_MOON, STYLE, andList, howYouDo } from "../data/natal";
+  import type { Sign } from "../data/signs";
   import { getDaily } from "../lib/tarot-store";
   import { AFFIRMATIONS, QUESTIONS, JOURNAL_PROMPTS, REMINDERS } from "../data/daily";
   import { QUESTS } from "../data/fortunes";
@@ -242,6 +261,82 @@ const tools = [
       <p class="text-sm font-semibold text-ink/70">${small}</p>
       <p class="mt-2 text-sm leading-relaxed">${body}</p>
     </a>`;
+
+  // Full birth chart: every planet's sign plus a reading that puts it all together.
+  const renderNatal = (p: NonNullable<ReturnType<typeof getProfile>>, name: string, sun: Sign, moon: Sign, moonAlt: Sign | null, rising: Sign | null) => {
+    const chart = birthChart(p);
+    const at = (k: string) => chart.find((c) => c.key === k);
+    const row = (glyph: string, planet: string, area: string, sign: Sign, extra: string, text: string, muted = false) => `
+      <li class="natal-row ${muted ? "opacity-80" : ""}">
+        <span class="natal-glyph" aria-hidden="true">${vs(glyph)}</span>
+        <div class="min-w-0">
+          <p class="flex flex-wrap items-baseline gap-x-2"><b class="font-display text-lg">${planet} in ${sign.name}</b><span class="text-xs font-semibold text-mute">${area}${extra}</span></p>
+          <p class="mt-0.5 text-sm leading-relaxed">${text}</p>
+        </div>
+        <span class="natal-sign ${sign.tint}" aria-hidden="true">${vs(sign.glyph)}</span>
+      </li>`;
+    const personal = PLANETS.filter((x) => !x.generational), gen = PLANETS.filter((x) => x.generational);
+    const planetRow = (info: (typeof PLANETS)[number]) => {
+      const c = at(info.key)!;
+      const extra = ` · ${Math.floor(c.deg)}°${c.retro ? " · retrograde ℞" : ""}${c.alt ? ` · or ${c.alt.name}, add your birth time` : ""}`;
+      return row(info.glyph, info.name, info.area, c.sign, extra, info.text(c.sign), info.generational);
+    };
+
+    // Elements and modes, weighting the sun, moon and rising double.
+    const weighted: [Sign, number][] = [[sun, 2], [moon, 2], ...(rising ? [[rising, 2]] as [Sign, number][] : []), ...personal.map((x) => [at(x.key)!.sign, 1] as [Sign, number])];
+    const score = (field: "element" | "modality", v: string) => weighted.reduce((s, [sg, w]) => s + (sg[field] === v ? w : 0), 0);
+    const els = ["Fire", "Earth", "Air", "Water"].map((e) => ({ e, n: score("element", e) }));
+    const modes = ["Cardinal", "Fixed", "Mutable"].map((m) => ({ m, n: score("modality", m) }));
+    const total = weighted.reduce((s, [, w]) => s + w, 0);
+    const lead = [...els].sort((a, b) => b.n - a.n)[0];
+    const lows = els.filter((x) => x.n === 0);
+    const mode = [...modes].sort((a, b) => b.n - a.n)[0];
+    const elTint: Record<string, string> = { Fire: "bg-peach", Earth: "bg-mint", Air: "bg-sky", Water: "bg-lilac" };
+
+    // Chart ruler: the planet that rules the rising sign.
+    let ruler = "";
+    if (rising) {
+      const r = rising.ruler.replace(/^the /, "").split(" ")[0];
+      const pos = r === "Sun" ? sun : r === "Moon" ? moon : at(r.toLowerCase())?.sign;
+      if (pos) ruler = `Your chart ruler, the planet of your ${rising.name} rising, is ${r}, and it sits in ${pos.name}. That makes ${pos.name} energy a thread through your whole life: ${STYLE[pos.slug].gift}.`;
+    }
+    const venus = at("venus")!.sign, mars = at("mars")!.sign, merc = at("mercury")!.sign;
+
+    $("natal").innerHTML = `
+      <p class="eyebrow mb-3 !bg-lilac">Your birth chart</p>
+      <h3 class="text-3xl">${name}, here is your whole sky</h3>
+      <p class="mt-1 text-sm text-mute">Where the sun, moon and every planet were at the moment you were born.${p.time ? "" : " Add your birth time for the most exact chart."}</p>
+      <div class="mt-5 grid gap-6 lg:grid-cols-[1.15fr_1fr]">
+        <ul class="natal-list">
+          ${row("☉", "Sun", "who you are", sun, ` · ${sun.range}`, SUN_TEXT(sun))}
+          ${row("☽", "Moon", "what you feel and need", moon, moonAlt ? ` · or ${moonAlt.name}, add your birth time` : "", moon.moon)}
+          ${rising ? row("↑", "Rising", "the first impression you make", rising, "", RISING[rising.slug]) : `<li class="natal-row"><span class="natal-glyph" aria-hidden="true">↑</span><div><p class="font-display text-lg font-bold">Rising sign</p><p class="mt-0.5 text-sm"><button type="button" class="add-rising font-bold underline">Add your birth time and city</button> to see your rising sign.</p></div></li>`}
+          ${personal.map(planetRow).join("")}
+          <li class="pt-2 text-xs font-bold tracking-wide text-mute uppercase">Shared with your generation</li>
+          ${gen.map(planetRow).join("")}
+        </ul>
+        <div class="space-y-4 lg:sticky lg:top-24 lg:self-start">
+          <div class="tile bg-butter">
+            <p class="kicker">Your general reading</p>
+            <p class="mt-2 font-display text-xl font-bold leading-snug">${sun.name} sun, ${moon.name} moon${rising ? `, ${rising.name} rising` : ""}</p>
+            <p class="mt-2 text-sm leading-relaxed">At your core you are ${andList(sun.keywords)}. Inside, your feelings move ${STYLE[moon.slug].manner}, and you need ${STYLE[moon.slug].need} to feel safe.${rising ? ` People first meet your ${rising.name} side: ${rising.keywords.slice(0, 2).join(" and ")}.` : ""}</p>
+            <p class="mt-2 text-sm leading-relaxed">${SUN_MOON(sun, moon)}</p>
+            <p class="mt-2 text-sm leading-relaxed">With Mercury in ${merc.name}, Venus in ${venus.name} and Mars in ${mars.name}, you ${howYouDo([["think", merc], ["love", venus], ["act", mars]])}.</p>
+            ${ruler ? `<p class="mt-2 text-sm leading-relaxed">${ruler}</p>` : ""}
+          </div>
+          <div class="tile bg-white">
+            <p class="kicker">Your elements</p>
+            <div class="mt-3 space-y-2">
+              ${els.map((x) => `<div class="flex items-center gap-3 text-sm"><span class="w-14 font-bold">${x.e}</span><span class="h-3 flex-1 overflow-hidden rounded-full border-2 border-ink bg-white"><span class="block h-full ${elTint[x.e]} border-r-2 border-ink" style="width:${Math.round((x.n / total) * 100)}%"></span></span><span class="w-10 text-right font-mono text-xs">${Math.round((x.n / total) * 100)}%</span></div>`).join("")}
+            </div>
+            <p class="mt-3 text-sm leading-relaxed">${ELEMENT_TEXT[lead.e].lead}</p>
+            ${lows.map((x) => `<p class="mt-2 text-sm leading-relaxed">${ELEMENT_TEXT[x.e].low}</p>`).join("")}
+            <p class="mt-2 text-sm leading-relaxed">${MODE_TEXT[mode.m]}</p>
+            <p class="mt-3 text-xs text-mute">Sun, moon and rising count double. The outer planets are left out because everyone your age shares them.</p>
+          </div>
+        </div>
+      </div>`;
+  };
 
   const setEdit = (open: boolean) => {
     $("edit-box").hidden = !open;
@@ -310,6 +405,8 @@ const tools = [
       tile(`Personal year ${new Date().getFullYear()}`, String(py), `personal month ${pm}`, `${PERSONAL_YEAR[py]} This month: ${PERSONAL_MONTH[pm]}`, "/numbers", "bg-butter"),
       tile("Chinese zodiac", `${cz.animal.glyph} ${cz.element.name} ${cz.animal.name}`, `year of the ${cz.animal.name.toLowerCase()}, ${cz.year}`, cz.animal.strengths, `/chinese-zodiac`, cz.animal.tint),
     ].join("");
+
+    renderNatal(p, name, sun, moon.sign, moon.alt, rising);
 
     // Today's horoscope
     const h = horoscope(sun);
@@ -495,7 +592,7 @@ const tools = [
       $("edit-box").querySelector<HTMLInputElement>('input[name="name"]')!.focus({ preventScroll: true });
     }
   });
-  $("chart-tiles").addEventListener("click", (e) => {
+  $("chart-full").addEventListener("click", (e) => {
     if (!(e.target as HTMLElement).closest(".add-rising")) return;
     setEdit(true);
     const time = $("edit-box").querySelector<HTMLInputElement>('input[name="time"]')!;

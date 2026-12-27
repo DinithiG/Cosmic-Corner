@@ -86,6 +86,11 @@ const g = (s: string) => s + "\uFE0E";
       </div>
     </section>
 
+    <a href={`/2027/${sign.slug}`} class="tile tile-hover bg-butter flex flex-wrap items-center justify-between gap-3 p-5">
+      <span><span class="kicker">The year ahead</span><span class="mt-1 block font-display text-2xl font-bold">{sign.name} in 2027</span></span>
+      <span class="text-sm font-extrabold">Read your 2027 predictions →</span>
+    </a>
+
     <nav class="flex flex-wrap justify-between gap-4" aria-label="Other signs">
       <a href={`/horoscopes/${prev.slug}`} class="btn btn-sky">← {g(prev.glyph)} {prev.name}</a>
       <a href="/horoscopes" class="btn btn-sky">All signs</a>

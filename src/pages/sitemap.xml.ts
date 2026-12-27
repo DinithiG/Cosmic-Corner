@@ -3,12 +3,13 @@ import type { APIRoute } from "astro";
 import { SIGNS } from "../data/signs";
 import { DECK, cardSlug } from "../data/tarot";
 
-const PAGES = ["/", "/tarot", "/tarot/deck", "/horoscopes", "/compatibility", "/moon", "/numbers", "/cookie", "/angel-numbers", "/dreams", "/chinese-zodiac"];
+const PAGES = ["/", "/tarot", "/tarot/deck", "/horoscopes", "/compatibility", "/moon", "/numbers", "/cookie", "/angel-numbers", "/dreams", "/chinese-zodiac", "/2027"];
 
 export const GET: APIRoute = ({ site }) => {
   const urls = [
     ...PAGES.map((p) => ({ p, freq: "daily", pri: p === "/" ? "1.0" : "0.8" })),
     ...SIGNS.map((s) => ({ p: `/horoscopes/${s.slug}`, freq: "daily", pri: "0.8" })),
+    ...SIGNS.map((s) => ({ p: `/2027/${s.slug}`, freq: "monthly", pri: "0.8" })),
     ...DECK.map((c) => ({ p: `/tarot/cards/${cardSlug(c)}`, freq: "monthly", pri: "0.6" })),
   ];
   const body = `<?xml version="1.0" encoding="UTF-8"?>

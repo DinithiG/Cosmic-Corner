@@ -37,6 +37,7 @@ const tools = [
         <a href="/tarot" class="btn btn-sky">Pull a tarot card</a>
       </div>
       <nav class="quick mt-6" aria-label="Quick tools">
+        <a href="/2027" class="quick-chip bg-butter"><span aria-hidden="true">✺</span>2027 predictions</a>
         {tools.map((t) => <a href={t.href} class={`quick-chip ${t.tint}`}><span aria-hidden="true">{t.icon}</span>{t.title}</a>)}
       </nav>
     </div>
@@ -139,6 +140,17 @@ const tools = [
         </div>
       </div>
     </section>
+
+    <!-- The year ahead -->
+    <a href="/2027" class="reveal tile tile-hover bg-butter grid items-center gap-5 p-6 md:grid-cols-[auto_1fr_auto] md:p-8">
+      <span class="grid h-16 w-16 place-items-center rounded-full border-[2.5px] border-ink bg-indigo font-display text-xl font-bold text-gold">2027</span>
+      <span>
+        <span class="kicker">The year ahead</span>
+        <span class="mt-1 block font-display text-3xl font-bold">Your 2027 predictions are here</span>
+        <span class="mt-1 block text-sm text-ink/75">Yearly horoscopes for every sign, the eclipses and retrogrades, the Year of the Fire Goat and your personal year number.</span>
+      </span>
+      <span class="text-sm font-extrabold">Read 2027 →</span>
+    </a>
 
     <!-- Tools -->
     <section class="pt-6">

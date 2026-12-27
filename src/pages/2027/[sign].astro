@@ -1,0 +1,153 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { SIGNS, type Sign } from "../../data/signs";
+import { SIGN_YEAR, planetsFor, YEAR } from "../../data/year2027";
+
+export function getStaticPaths() {
+  return SIGNS.map((sign) => ({ params: { sign: sign.slug }, props: { sign } }));
+}
+
+const { sign } = Astro.props as { sign: Sign };
+const y = SIGN_YEAR[sign.slug];
+const i = SIGNS.indexOf(sign);
+const prev = SIGNS[(i + 11) % 12];
+const next = SIGNS[(i + 1) % 12];
+const g = (s: string) => s + "\uFE0E";
+const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
+const areas = [
+  { key: "love", label: "Love", tint: "bg-blush", text: y.love, n: y.stars.love },
+  { key: "career", label: "Career", tint: "bg-sky", text: y.career, n: y.stars.career },
+  { key: "money", label: "Money", tint: "bg-mint", text: y.money, n: y.stars.money },
+  { key: "health", label: "Wellbeing", tint: "bg-butter", text: y.wellbeing, n: y.stars.health },
+];
+const url = new URL(`/${YEAR}/${sign.slug}`, Astro.site).href;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "Article", headline: `${sign.name} ${YEAR} horoscope`, description: y.overview, url, author: { "@type": "Organization", name: "Cosmic Corner" } },
+    { "@type": "BreadcrumbList", itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: new URL("/", Astro.site).href },
+      { "@type": "ListItem", position: 2, name: `${YEAR} predictions`, item: new URL(`/${YEAR}`, Astro.site).href },
+      { "@type": "ListItem", position: 3, name: sign.name, item: url },
+    ] },
+  ],
+};
+---
+
+<Layout title={`${sign.name} ${YEAR} horoscope: yearly predictions`} description={`${sign.name} in ${YEAR}: love, career, money and wellbeing for the year ahead, with your key months, eclipses and what Jupiter and Saturn bring.`} type="article" jsonLd={jsonLd}>
+  <section class="mx-auto grid max-w-[1180px] items-center gap-8 px-5 pt-14 pb-10 md:grid-cols-[auto_1fr] md:pt-20">
+    <div class="relative mx-auto grid h-44 w-44 place-items-center rounded-full border-[3px] border-ink bg-indigo text-8xl text-gold shadow-[7px_7px_0_#ff6fb1]">
+      {g(sign.glyph)}
+      <svg viewBox="0 0 200 200" class="absolute inset-0 h-full w-full animate-spin-slow" aria-hidden="true">
+        <circle cx="100" cy="100" r="88" fill="none" stroke="#f3d28b" stroke-width="1.2" stroke-dasharray="1 7" />
+      </svg>
+    </div>
+    <div class="text-center md:text-left">
+      <nav class="mb-4 text-sm text-star" aria-label="Breadcrumb"><a href="/2027" class="underline">{YEAR} predictions</a> / {sign.name}</nav>
+      <h1 class="font-display text-5xl text-cream md:text-7xl">{sign.name} in {YEAR}</h1>
+      <div class="mt-4 flex flex-wrap justify-center gap-2 md:justify-start">
+        <span class="chip">Word of the year: {y.word}</span>
+        <span class="chip">{sign.range}</span>
+      </div>
+      <p id="y-mine" class="mt-4 hidden"></p>
+      <p class="mt-5 max-w-2xl text-lg text-star">{y.overview}</p>
+    </div>
+  </section>
+
+  <div class="mx-auto max-w-[1180px] space-y-10 px-5" id="year" data-sign={sign.slug}>
+    <section class="grid gap-5 md:grid-cols-2">
+      {
+        areas.map((a) => (
+          <article class={`tile ${a.tint} p-6`}>
+            <p class="kicker">{a.label} · <span class="stars text-sm tracking-normal" aria-label={`${a.n} out of 5`}>{stars(a.n)}</span></p>
+            <p class="mt-2 leading-relaxed">{a.text}</p>
+          </article>
+        ))
+      }
+    </section>
+
+    <section class="panel">
+      <h2 class="text-3xl md:text-4xl">Your key months</h2>
+      <ol class="mt-5 space-y-3">
+        {
+          y.keyMonths.map((k) => (
+            <li class="grid gap-1 rounded-2xl border-[2.5px] border-ink bg-white p-4 sm:grid-cols-[11rem_1fr] sm:gap-4">
+              <span class="font-display text-lg font-bold">{k.m}</span>
+              <span class="text-sm leading-relaxed">{k.text}</span>
+            </li>
+          ))
+        }
+      </ol>
+      <div class="mt-6 grid gap-4 sm:grid-cols-2">
+        <div class="tile bg-mint"><p class="kicker">Best months</p><p class="mt-1 font-display text-xl font-bold">{y.best.join(", ")}</p></div>
+        <div class="tile bg-peach"><p class="kicker">Take it slower</p><p class="mt-1 font-display text-xl font-bold">{y.slow.join(", ")}</p></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="text-3xl md:text-4xl">Where the big planets fall for you</h2>
+      <p class="mt-1 text-sm text-mute">Counted from your sun sign, the way yearly horoscopes are usually read. Many astrologers say your rising sign's forecast fits even better, so read that one too.</p>
+      <p id="y-rising" class="mt-3 hidden text-sm font-bold"></p>
+      <div class="mt-5 grid gap-4 sm:grid-cols-2">
+        {
+          planetsFor(sign).map((p) => (
+            <div class="tile bg-white">
+              <p class="kicker"><span aria-hidden="true">{g(p.glyph)}</span> {p.planet} · {p.role}</p>
+              <p class="mt-1 text-sm leading-relaxed">{p.text}</p>
+            </div>
+          ))
+        }
+      </div>
+      <button type="button" id="y-share" class="btn btn-gold mt-6 inline-flex items-center gap-2">Share my {YEAR}</button>
+    </section>
+
+    <nav class="flex flex-wrap justify-between gap-4" aria-label="Other signs">
+      <a href={`/2027/${prev.slug}`} class="btn btn-sky">← {g(prev.glyph)} {prev.name}</a>
+      <a href="/2027" class="btn btn-sky">All of {YEAR}</a>
+      <a href={`/horoscopes/${sign.slug}`} class="btn btn-sky">{sign.name} today</a>
+      <a href={`/2027/${next.slug}`} class="btn btn-sky">{next.name} {g(next.glyph)} →</a>
+    </nav>
+  </div>
+</Layout>
+
+<script>
+  import { bySlug } from "../../data/signs";
+  import { SIGN_YEAR, teaser } from "../../data/year2027";
+  import { getProfile, profileSign, risingSign, firstName, esc } from "../../lib/cosmic";
+  import { shareCard, SHARE_ICON } from "../../lib/share";
+
+  const sign = bySlug.get(document.getElementById("year")!.dataset.sign!)!;
+  const y = SIGN_YEAR[sign.slug];
+  const p = getProfile();
+  const mine = !!p && profileSign(p).slug === sign.slug;
+  const name = firstName(p);
+  if (mine) {
+    const el = document.getElementById("y-mine")!;
+    el.innerHTML = `<span class="inline-block rounded-full border-2 border-ink bg-gold px-3 py-0.5 text-xs font-extrabold">${esc(name || "You")}, this is your sign ✦</span>`;
+    el.classList.remove("hidden");
+    const rise = risingSign(p!);
+    if (rise && rise.slug !== sign.slug) {
+      const r = document.getElementById("y-rising")!;
+      r.innerHTML = `Your rising sign is ${rise.name}: <a class="underline" href="/2027/${rise.slug}">read ${rise.name} in 2027 →</a>`;
+      r.classList.remove("hidden");
+    }
+  }
+  const btn = document.getElementById("y-share") as HTMLButtonElement;
+  btn.innerHTML = `${SHARE_ICON} ${btn.textContent}`;
+  btn.addEventListener("click", () =>
+    shareCard({
+      kicker: "My 2027 forecast", tint: "#ffe9a8",
+      name: mine && name ? `For ${name}` : undefined,
+      title: `${sign.name} in 2027`,
+      subtitle: `Word of the year: ${y.word} · Best months: ${y.best.join(", ")}`,
+      body: teaser(y.overview, 140),
+      rows: [
+        { label: "Love", value: `${y.stars.love * 20}%` },
+        { label: "Career", value: `${y.stars.career * 20}%` },
+        { label: "Money", value: `${y.stars.money * 20}%` },
+        { label: "Wellbeing", value: `${y.stars.health * 20}%` },
+      ],
+      filename: `2027-${sign.slug}`,
+    }, btn),
+  );
+</script>

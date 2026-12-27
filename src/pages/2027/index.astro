@@ -1,0 +1,219 @@
+---
+import Layout from "@layouts/Layout.astro";
+import PageHeader from "@components/PageHeader.astro";
+import { SIGNS } from "../../data/signs";
+import { UNIVERSAL, GOAT, BIG_SKY, RETROGRADES, MONTHS, SIGN_YEAR, YEAR, teaser } from "../../data/year2027";
+
+const g = (s: string) => s + "\uFE0E";
+const ECLIPSES = [
+  { date: "6 February", kind: "Annular solar eclipse", sign: "Aquarius", text: "A ring of fire, and the start of the Year of the Goat on the same day." },
+  { date: "20 February", kind: "Penumbral lunar eclipse", sign: "Virgo", text: "A soft release around health, habits and daily life." },
+  { date: "2 August", kind: "Total solar eclipse", sign: "Leo", text: "The headline event of the year: a big new beginning around confidence, love and creativity." },
+  { date: "17 August", kind: "Penumbral lunar eclipse", sign: "Aquarius", text: "Closes eclipse season and asks where you belong." },
+];
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Article",
+  headline: `${YEAR} predictions: the year ahead in astrology`,
+  description: `The ${YEAR} year ahead for every zodiac sign, with eclipses, retrogrades, the Year of the Fire Goat and the universal year 11.`,
+  url: new URL(`/${YEAR}`, Astro.site).href,
+  author: { "@type": "Organization", name: "Cosmic Corner" },
+};
+---
+
+<Layout title={`${YEAR} predictions: horoscopes for every sign`} description={`Your ${YEAR} predictions: yearly horoscopes for all twelve signs, the ${YEAR} eclipses and retrogrades, the Year of the Fire Goat and your personal year number.`} type="article" jsonLd={jsonLd}>
+  <PageHeader eyebrow={`${YEAR} predictions`} title={`Your <span class="gold-text italic">${YEAR}</span>, written in the stars`} intro="A master number year, a Fire Goat year and one of the longest solar eclipses of the century. Here is what the year ahead holds for you." />
+
+  <div class="mx-auto max-w-[1180px] space-y-10 px-5">
+    <!-- Personal finder -->
+    <section class="panel" aria-labelledby="y-find-title">
+      <p class="eyebrow mb-3 !bg-butter">Just for you</p>
+      <h2 id="y-find-title" class="text-3xl md:text-4xl">Your {YEAR} in one place</h2>
+      <p class="mt-1 text-sm text-mute">Your sign, your personal year number and your Chinese animal in the Year of the Goat. Your birthday stays on this device.</p>
+      <form id="y-form" class="mt-5 flex flex-wrap items-end gap-3">
+        <label class="grid flex-1 gap-1 text-sm font-bold">
+          Birthday
+          <input id="y-bday" type="date" class="field" min="1900-01-01" required />
+        </label>
+        <button type="submit" class="btn btn-dark">Show my {YEAR}</button>
+      </form>
+      <div id="y-out" class="mt-6" aria-live="polite"></div>
+    </section>
+
+    <!-- Signs -->
+    <section aria-labelledby="y-signs">
+      <h2 id="y-signs" class="mb-6 text-center text-4xl text-cream">{YEAR} for every <span class="gold-text italic">sign</span></h2>
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {
+          SIGNS.map((s) => (
+            <a href={`/2027/${s.slug}`} data-sign={s.slug} class={`y-sign tile tile-hover ${s.tint} block p-5`}>
+              <div class="flex items-center gap-3">
+                <span class="grid h-12 w-12 shrink-0 place-items-center rounded-full border-[2.5px] border-ink bg-indigo text-2xl text-gold">{g(s.glyph)}</span>
+                <div class="min-w-0">
+                  <h3 class="text-2xl">{s.name}</h3>
+                  <p class="text-xs font-bold text-mute">Word of the year: {SIGN_YEAR[s.slug].word}</p>
+                </div>
+              </div>
+              <p class="mt-3 text-sm leading-relaxed">{teaser(SIGN_YEAR[s.slug].overview)}</p>
+              <span class="mt-3 inline-block text-sm font-extrabold">Read {s.name} {YEAR} →</span>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- Year at a glance -->
+    <section class="grid gap-5 md:grid-cols-2">
+      <div class="tile bg-lilac p-6">
+        <p class="kicker">Universal year · {UNIVERSAL.sum}</p>
+        <p class="mt-1 font-display text-3xl font-bold">{UNIVERSAL.title}</p>
+        <p class="mt-2 leading-relaxed">{UNIVERSAL.text}</p>
+        <a href="/numbers" class="mt-3 inline-block text-sm font-extrabold">Find your personal numbers →</a>
+      </div>
+      <div class="tile bg-peach p-6">
+        <p class="kicker">Chinese zodiac · from {GOAT.start}</p>
+        <p class="mt-1 font-display text-3xl font-bold"><span lang="zh">羊</span> {GOAT.title}</p>
+        <p class="mt-2 leading-relaxed">{GOAT.text}</p>
+        <a href="/chinese-zodiac" class="mt-3 inline-block text-sm font-extrabold">Find your animal →</a>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="text-3xl md:text-4xl">The big sky of {YEAR}</h2>
+      <div class="mt-5 grid gap-4 sm:grid-cols-2">
+        {
+          BIG_SKY.map((b) => (
+            <div class={`tile ${b.tint}`}>
+              <p class="kicker"><span aria-hidden="true">{g(b.glyph)}</span> {b.planet} · {b.when}</p>
+              <p class="mt-1 text-sm leading-relaxed">{b.text}</p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="grid gap-5 lg:grid-cols-2">
+      <div class="panel">
+        <h2 class="text-3xl">Eclipses</h2>
+        <ul class="mt-4 space-y-3">
+          {ECLIPSES.map((e) => (
+            <li class="rounded-2xl border-[2.5px] border-ink bg-white p-4">
+              <p class="kicker">{e.date} · {e.sign}</p>
+              <p class="mt-0.5 font-display text-lg font-bold">{e.kind}</p>
+              <p class="mt-1 text-sm leading-relaxed">{e.text}</p>
+            </li>
+          ))}
+        </ul>
+        <a href="/moon" class="mt-4 inline-block text-sm font-extrabold">Every moon phase in the moon calendar →</a>
+      </div>
+      <div class="panel">
+        <h2 class="text-3xl">Retrogrades</h2>
+        <ul class="mt-4 space-y-3">
+          {RETROGRADES.map((r) => (
+            <li class="rounded-2xl border-[2.5px] border-ink bg-white p-4">
+              <p class="kicker">{r.planet} · {r.signs}</p>
+              <p class="mt-0.5 font-display text-lg font-bold">{r.dates}</p>
+              <p class="mt-1 text-sm leading-relaxed">{r.text}</p>
+            </li>
+          ))}
+        </ul>
+        <p class="mt-4 text-xs text-mute">Dates are in the Western (tropical) zodiac and can shift by a day depending on your time zone.</p>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="y-months">
+      <h2 id="y-months" class="text-3xl md:text-4xl">Month by month</h2>
+      <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {MONTHS.map((m, i) => (
+          <div class="y-month tile bg-white !p-4" data-m={i}>
+            <p class="font-display text-xl font-bold">{m.m}</p>
+            <p class="mt-1 text-sm leading-relaxed">{m.text}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <p class="text-center text-xs text-star">Forecasts are for fun and reflection, not a promise of what will happen. You always get the final say.</p>
+  </div>
+</Layout>
+
+<style>
+  .y-sign.is-mine { outline: 4px solid #ff6fb1; outline-offset: 3px; }
+  .y-month.is-now { background: var(--color-butter); }
+</style>
+
+<script>
+  import { sunSign } from "../../data/signs";
+  import { SIGN_YEAR, GOAT_YEAR, teaser } from "../../data/year2027";
+  import { PERSONAL_YEAR } from "../../data/extras";
+  import { chineseSign, animalMatch, ANIMALS } from "../../data/chinese";
+  import { getProfile, firstName, esc, personalYear, validBirthday, dayKey } from "../../lib/cosmic";
+  import { shareCard, SHARE_ICON } from "../../lib/share";
+
+  const $ = (id: string) => document.getElementById(id)!;
+  const bday = $("y-bday") as HTMLInputElement;
+  bday.max = dayKey();
+  const goat = ANIMALS.find((a) => a.slug === "goat")!;
+
+  // Highlight the current month once 2027 has started.
+  const now = new Date();
+  if (now.getFullYear() === 2027) document.querySelector(`.y-month[data-m="${now.getMonth()}"]`)?.classList.add("is-now");
+
+  const show = (date: string, name: string) => {
+    const [, m, d] = date.split("-").map(Number);
+    const sign = sunSign(m, d), y = SIGN_YEAR[sign.slug];
+    const py = personalYear(m, d, 2027);
+    const cz = chineseSign(date), match = animalMatch(cz.animal, goat);
+    document.querySelectorAll(".y-sign").forEach((el) => el.classList.toggle("is-mine", (el as HTMLElement).dataset.sign === sign.slug));
+    $("y-out").innerHTML = `
+      ${name ? `<p class="kicker">${esc(name)}, here is your 2027</p>` : ""}
+      <div class="mt-2 grid gap-4 md:grid-cols-3">
+        <a href="/2027/${sign.slug}" class="tile tile-hover ${sign.tint} block">
+          <p class="kicker">Your sign · ${sign.name}</p>
+          <p class="mt-1 font-display text-2xl font-bold">${y.word}</p>
+          <p class="mt-1 text-sm leading-relaxed">${teaser(y.overview)}</p>
+          <p class="mt-2 text-sm"><b>Best months:</b> ${y.best.join(", ")}</p>
+          <span class="mt-2 inline-block text-sm font-extrabold">Read your full year →</span>
+        </a>
+        <div class="tile bg-lilac">
+          <p class="kicker">Personal year ${py}</p>
+          <p class="mt-1 text-sm leading-relaxed">${PERSONAL_YEAR[py]}</p>
+          <p class="mt-2 text-xs text-mute">Your birth month and day plus 2027, added and reduced to one digit. It runs from your birthday in 2027.</p>
+        </div>
+        <div class="tile bg-peach">
+          <p class="kicker">${cz.element.name} ${cz.animal.name} in the Goat year · ${match.label}</p>
+          <p class="mt-1 text-sm leading-relaxed">${GOAT_YEAR[cz.animal.slug]}</p>
+        </div>
+      </div>
+      <button type="button" id="y-share" class="btn btn-gold mt-5 inline-flex items-center gap-2">${SHARE_ICON} Share my 2027</button>`;
+    $("y-share").addEventListener("click", (e) =>
+      shareCard({
+        kicker: "My 2027", tint: "#ffe9a8", name: name ? `${name}'s year` : undefined,
+        title: `${sign.name} · ${y.word}`,
+        subtitle: `Personal year ${py} · ${cz.element.name} ${cz.animal.name} in the Goat year`,
+        body: PERSONAL_YEAR[py],
+        rows: [
+          { label: "Best months", value: y.best.join(", ") },
+          { label: "Love", value: `${y.stars.love * 20}%` },
+          { label: "Career", value: `${y.stars.career * 20}%` },
+          { label: "Money", value: `${y.stars.money * 20}%` },
+        ],
+        filename: `my-2027-${sign.slug}`,
+      }, e.currentTarget as HTMLButtonElement),
+    );
+  };
+
+  $("y-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (validBirthday(bday.value)) show(bday.value, "");
+  });
+
+  const fromProfile = () => {
+    const p = getProfile();
+    if (!p) return;
+    bday.value = p.birthday;
+    show(p.birthday, firstName(p));
+  };
+  fromProfile();
+  window.addEventListener("cc-profile", fromProfile);
+</script>

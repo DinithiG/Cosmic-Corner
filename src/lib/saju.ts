@@ -72,3 +72,113 @@ export const elementCount = (s: Saju) => {
 
 export const pillarName = (p: Pillar) => `${STEMS[p.stem].han}${BRANCHES[p.branch].han}`;
 export const pillarKo = (p: Pillar) => `${STEMS[p.stem].ko}${BRANCHES[p.branch].ko}`;
+
+// ---------- Deeper Saju: ten gods, hidden stems, life stages, special stars, luck cycles ----------
+
+// Position in the sixty-pair cycle for a stem and branch (they share parity).
+export const cycleIndex = (p: Pillar) => mod(6 * p.stem - 5 * p.branch, 60);
+export const pillarAt = (i: number): Pillar => fromCycle(i);
+
+const EL_ORDER: Element[] = ["Wood", "Fire", "Earth", "Metal", "Water"];
+const elIdx = (e: string) => EL_ORDER.indexOf(e as Element);
+
+// The ten gods (십신): how any stem relates to the day master.
+export type TenGod = "비견" | "겁재" | "식신" | "상관" | "편재" | "정재" | "편관" | "정관" | "편인" | "정인";
+export const tenGod = (dayStem: number, stem: number): TenGod => {
+  const a = STEMS[dayStem], b = STEMS[stem];
+  const rel = mod(elIdx(b.el) - elIdx(a.el), 5); // 0 same, 1 I produce, 2 I control, 3 controls me, 4 produces me
+  const pairs = [["비견", "겁재"], ["식신", "상관"], ["편재", "정재"], ["편관", "정관"], ["편인", "정인"]] as const;
+  return pairs[rel][a.yang === b.yang ? 0 : 1]; // same polarity first, opposite second
+};
+export const GOD_GROUP: Record<TenGod, "self" | "output" | "wealth" | "power" | "resource"> = {
+  비견: "self", 겁재: "self", 식신: "output", 상관: "output", 편재: "wealth", 정재: "wealth", 편관: "power", 정관: "power", 편인: "resource", 정인: "resource",
+};
+
+// Hidden stems (지장간), main energy last. The main one stands for the branch in ten-god counts.
+export const HIDDEN: number[][] = [
+  [8, 9], [9, 7, 5], [4, 2, 0], [0, 1], [1, 9, 4], [4, 6, 2], [2, 5, 3], [3, 1, 5], [4, 8, 6], [6, 7], [7, 3, 4], [4, 0, 8],
+];
+export const mainStem = (branch: number) => HIDDEN[branch][HIDDEN[branch].length - 1];
+
+// The twelve life stages (12운성) of the day master in each branch.
+const BIRTH_AT = [11, 6, 2, 9, 2, 9, 5, 0, 8, 3]; // where each stem's "birth" stage falls
+export const lifeStage = (dayStem: number, branch: number) =>
+  STEMS[dayStem].yang ? mod(branch - BIRTH_AT[dayStem], 12) : mod(BIRTH_AT[dayStem] - branch, 12);
+
+// Ten-god tally over the seven characters that are not the day master itself.
+export const godCount = (s: Saju) => {
+  const count = { self: 0, output: 0, wealth: 0, power: 0, resource: 0 };
+  const ds = s.day.stem;
+  for (const p of [s.year, s.month, s.hour]) if (p) count[GOD_GROUP[tenGod(ds, p.stem)]]++;
+  for (const p of [s.year, s.month, s.day, s.hour]) if (p) count[GOD_GROUP[tenGod(ds, mainStem(p.branch))]]++;
+  return count;
+};
+
+// Special stars (신살), the classic ones most sites show.
+const TRINE = (b: number) => [[8, 0, 4], [2, 6, 10], [5, 9, 1], [11, 3, 7]].findIndex((g) => g.includes(b));
+const PEACH = [9, 3, 6, 0], HORSE = [2, 8, 11, 5], CANOPY = [4, 10, 1, 7];
+const NOBLE: number[][] = [[1, 7], [0, 8], [11, 9], [11, 9], [1, 7], [0, 8], [1, 7], [2, 6], [3, 5], [3, 5]];
+export type StarKey = "peach" | "horse" | "canopy" | "noble";
+export const specialStars = (s: Saju) => {
+  const pillars = [s.year, s.month, s.day, s.hour].filter(Boolean) as Pillar[];
+  const branches = pillars.map((p) => p.branch);
+  const found: Record<StarKey, number[]> = { peach: [], horse: [], canopy: [], noble: [] };
+  for (const base of [s.year.branch, s.day.branch]) {
+    const g = TRINE(base);
+    for (const [key, table] of [["peach", PEACH], ["horse", HORSE], ["canopy", CANOPY]] as const)
+      if (branches.includes(table[g]) && !found[key].includes(table[g])) found[key].push(table[g]);
+  }
+  for (const b of NOBLE[s.day.stem]) if (branches.includes(b)) found.noble.push(b);
+  return found;
+};
+
+// Solar terms (절기) that start each Saju month: the sun at 15°, 45°, ... 315°, 345°.
+const findSunAt = (target: number, guess: Date) => {
+  let t = guess.getTime();
+  for (let k = 0; k < 8; k++) {
+    const diff = ((target - sunLongitude(new Date(t)) + 540) % 360) - 180;
+    t += (diff / 0.98565) * 86400000;
+  }
+  return new Date(t);
+};
+export const termsAround = (moment: Date) => {
+  const lon = sunLongitude(moment);
+  const prevLon = mod(Math.floor((lon - 15) / 30) * 30 + 15, 360);
+  const nextLon = mod(prevLon + 30, 360);
+  const back = mod(lon - prevLon, 360), ahead = mod(nextLon - lon, 360);
+  return {
+    prev: findSunAt(prevLon, new Date(moment.getTime() - (back / 0.98565) * 86400000)),
+    next: findSunAt(nextLon, new Date(moment.getTime() + (ahead / 0.98565) * 86400000)),
+  };
+};
+
+// Ten-year luck pillars (대운). Forward for a yang year and a man or a yin year and a woman,
+// backward otherwise. The starting age is the days to the nearest solar term, divided by three.
+export interface LuckPillar { pillar: Pillar; from: number; to: number }
+export const luckPillars = (s: Saju, moment: Date, gender: "female" | "male", count = 9) => {
+  const forward = STEMS[s.year.stem].yang === (gender === "male");
+  const { prev, next } = termsAround(moment);
+  const days = Math.abs(((forward ? next : prev).getTime() - moment.getTime()) / 86400000);
+  const start = Math.max(1, Math.round(days / 3));
+  const base = cycleIndex(s.month);
+  const list: LuckPillar[] = Array.from({ length: count }, (_, k) => ({
+    pillar: pillarAt(base + (forward ? k + 1 : -(k + 1))),
+    from: start + 10 * k,
+    to: start + 10 * k + 9,
+  }));
+  return { forward, start, list };
+};
+
+// The pillar of a calendar year (세운) and of a day (일진).
+export const yearPillar = (year: number) => fromCycle(year - 4);
+export const dayPillarOf = (y: number, m: number, d: number) => fromCycle(Math.round(Date.UTC(y, m - 1, d) / 86400000 + 2440588) + 49);
+
+// Branch relationships used for compatibility (궁합).
+const HARMONY = [[0, 1], [2, 11], [3, 10], [4, 9], [5, 8], [6, 7]];
+export const branchRelation = (a: number, b: number) => {
+  if (a === b) return "same" as const;
+  if (HARMONY.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) return "harmony" as const;
+  if (mod(a - b, 12) === 6) return "clash" as const;
+  if (TRINE(a) === TRINE(b)) return "trine" as const;
+  return "neutral" as const;
+};

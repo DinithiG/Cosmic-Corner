@@ -1,0 +1,343 @@
+---
+import Layout from "@layouts/Layout.astro";
+import PageHeader from "@components/PageHeader.astro";
+import { DAY_MASTER, ELEMENT_INFO, GROUPS, STARS } from "../data/saju";
+import { STEMS } from "../lib/saju";
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: "Saju reading: Korean Four Pillars of Destiny",
+  description: "A free Korean Saju (사주) reading from your birthday and birth time: four pillars, day master, five elements, ten gods, special stars, ten-year luck and compatibility.",
+  url: new URL("/saju", Astro.site).href,
+};
+---
+
+<Layout title="Saju reading: Korean Four Pillars of Destiny (사주)" description="A free Korean Saju (사주팔자) reading: your four pillars, day master, five elements, ten gods, peach blossom and other special stars, ten-year luck cycles, 2026 and 2027 luck and compatibility." jsonLd={jsonLd}>
+  <PageHeader eyebrow="saju · 사주팔자" title={`Your <span class="gold-text italic">Saju</span> reading`} intro="Korea's Four Pillars of Destiny reads the year, month, day and hour you were born as eight characters. Here is your full chart, your luck cycles and what this year holds." />
+
+  <div class="saju-page mx-auto max-w-[1180px] space-y-10 px-5">
+    <section class="panel" aria-labelledby="s-form-title">
+      <h2 id="s-form-title" class="sr-only">Your birth details</h2>
+      <form id="s-form" class="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_0.8fr_1fr_auto]">
+        <label class="grid gap-1 text-sm font-bold">Name (optional)<input name="name" class="field" autocomplete="given-name" maxlength="40" /></label>
+        <label class="grid gap-1 text-sm font-bold">Birthday<input name="birthday" type="date" class="field" min="1900-01-01" required /></label>
+        <label class="grid gap-1 text-sm font-bold">Birth time<input name="time" type="time" class="field" /></label>
+        <label class="grid gap-1 text-sm font-bold">For your 10-year luck
+          <select name="gender" class="field">
+            <option value="">Skip luck cycles</option>
+            <option value="female">Woman</option>
+            <option value="male">Man</option>
+          </select>
+        </label>
+        <button type="submit" class="btn btn-dark">Read my Saju</button>
+      </form>
+      <p class="mt-3 text-xs text-mute">Saju needs the hour you were born for the fourth pillar, and traditionally uses whether you are a man or a woman to decide which way your ten-year luck runs. Everything stays on this device.</p>
+    </section>
+
+    <div id="s-out" class="space-y-10" hidden>
+      <section class="panel">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p class="eyebrow mb-3 !bg-peach">Your chart · <span lang="ko">만세력</span></p>
+            <h2 id="s-title" class="text-3xl md:text-4xl"></h2>
+          </div>
+          <button type="button" id="s-share" class="btn btn-gold inline-flex items-center gap-2">Share my Saju</button>
+        </div>
+        <div class="mt-6 overflow-x-auto">
+          <table id="s-table" class="saju-table mx-auto"></table>
+        </div>
+        <p class="mt-3 text-center text-xs text-mute">Read right to left, from year to hour. The pink box is your day master: you.</p>
+      </section>
+
+      <section class="grid gap-5 lg:grid-cols-2">
+        <div id="s-dm" class="tile bg-blush p-6"></div>
+        <div id="s-el" class="tile bg-white p-6"></div>
+      </section>
+
+      <section class="panel">
+        <p class="eyebrow mb-3 !bg-lilac">Ten gods · <span lang="ko">십신</span></p>
+        <h2 class="text-3xl">What your chart is made of</h2>
+        <p class="mt-1 text-sm text-mute">Every character relates to your day master in one of five ways. Which families you have most of shows what drives you.</p>
+        <div id="s-gods" class="mt-5 grid gap-4 lg:grid-cols-[1fr_1.2fr]"></div>
+      </section>
+
+      <section class="panel">
+        <p class="eyebrow mb-3 !bg-blush">Special stars · <span lang="ko">신살</span></p>
+        <h2 class="text-3xl">Your special stars</h2>
+        <div id="s-stars" class="mt-5 grid gap-4 sm:grid-cols-2"></div>
+      </section>
+
+      <section class="panel" id="s-luck-wrap">
+        <p class="eyebrow mb-3 !bg-mint">Ten-year luck · <span lang="ko">대운</span></p>
+        <h2 class="text-3xl">Your luck cycles</h2>
+        <div id="s-luck" class="mt-5"></div>
+      </section>
+
+      <section class="panel">
+        <p class="eyebrow mb-3 !bg-butter">Yearly and daily luck · <span lang="ko">세운 · 일진</span></p>
+        <h2 class="text-3xl">This year, next year and today</h2>
+        <div id="s-years" class="mt-5 grid gap-4 md:grid-cols-3"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="s-match-title">
+        <p class="eyebrow mb-3 !bg-peach">Compatibility · <span lang="ko">궁합</span></p>
+        <h2 id="s-match-title" class="text-3xl">How do your charts get on?</h2>
+        <p class="mt-1 text-sm text-mute">Saju compatibility compares your day masters and your day branches. Only their birthday is needed.</p>
+        <form id="s-match" class="mt-4 flex flex-wrap items-end gap-3">
+          <label class="grid flex-1 gap-1 text-sm font-bold">Their birthday<input name="b" type="date" class="field" min="1900-01-01" required /></label>
+          <button type="submit" class="btn btn-dark">Check our match</button>
+        </form>
+        <div id="s-match-out" class="mt-5" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <h2 class="text-3xl">How Saju works</h2>
+      <div class="mt-4 grid gap-5 text-sm leading-relaxed md:grid-cols-2">
+        <div>
+          <p><b>Four pillars, eight characters (사주팔자).</b> Your birth year, month, day and hour each become a pillar: a heavenly stem (천간) on top and an earthly branch (지지) below. That makes eight characters, which is where the name comes from.</p>
+          <p class="mt-3"><b>The day master (일간).</b> The top character of your day pillar stands for you. Everything else is read by how it relates to it.</p>
+          <p class="mt-3"><b>The five elements (오행).</b> Wood, fire, earth, metal and water. Wood feeds fire, fire makes earth, earth holds metal, metal carries water and water feeds wood. A balanced chart is the goal, and your lucky element is the one you need more of.</p>
+        </div>
+        <div>
+          <p><b>Solar months.</b> Saju years start at Ipchun (입춘, around 4 February) and months start at the solar terms, not on the 1st, so your month pillar can differ from your calendar month.</p>
+          <p class="mt-3"><b>Luck cycles (대운).</b> Life moves through ten-year pillars that start from your month pillar. Each decade brings a new element and theme.</p>
+          <p class="mt-3"><b>The ten day masters.</b> {STEMS.map((s, i) => `${s.han} ${DAY_MASTER[i].image.replace(/^The /, "").toLowerCase()}`).join(", ")}.</p>
+        </div>
+      </div>
+      <div class="mt-5 flex flex-wrap gap-2 text-xs">
+        {Object.values(GROUPS).map((g) => <span class={`chip ${g.tint}`}><span lang="ko">{g.ko}</span> · {g.en}</span>)}
+        {Object.values(STARS).map((s) => <span class="chip"><span lang="ko">{s.ko}</span> · {s.en}</span>)}
+        {Object.entries(ELEMENT_INFO).map(([k, e]) => <span class="chip"><span lang="zh">{e.han}</span> {k}</span>)}
+      </div>
+      <p class="mt-4 text-xs text-mute">For fun and reflection. Some Saju readers also adjust the birth time for where you were born; this reading uses the clock time.</p>
+    </section>
+  </div>
+</Layout>
+
+<style is:global>
+  .saju-table { border-collapse: separate; border-spacing: 0.5rem 0.35rem; }
+  .saju-table th { font-size: 0.72rem; font-weight: 800; color: #6b6478; text-align: center; line-height: 1.2; }
+  .saju-table td { text-align: center; vertical-align: middle; font-size: 0.75rem; }
+  .saju-table .row-label { text-align: right; font-size: 0.7rem; font-weight: 800; color: #6b6478; white-space: nowrap; padding-right: 0.25rem; }
+  .s-box {
+    display: grid; justify-items: center; align-content: center; gap: 0.1rem; width: 84px; min-height: 96px; padding: 0.4rem 0.2rem;
+    border: 2.5px solid #111; border-radius: 16px; box-shadow: 3px 3px 0 #111; margin: 0 auto;
+  }
+  .s-box.is-me { outline: 4px solid #ff6fb1; outline-offset: 2px; }
+  .s-box.empty { background: #fff; border-style: dashed; box-shadow: none; color: #6b6478; }
+  .s-han { font-family: "Noto Serif SC", "Songti SC", "PingFang SC", serif; font-size: 2rem; font-weight: 700; line-height: 1.1; }
+  .s-god { display: inline-block; border: 2px solid #111; border-radius: 999px; padding: 0.05rem 0.5rem; background: #fff; font-weight: 800; white-space: nowrap; }
+  .s-luck { display: grid; grid-auto-flow: column; grid-auto-columns: 92px; gap: 0.6rem; overflow-x: auto; padding: 0.4rem 0.2rem 0.8rem; }
+  .s-luck .s-box { width: 88px; }
+  .s-luck .s-han { font-size: 1.45rem; letter-spacing: -0.02em; }
+  .s-luck .now .s-box { outline: 4px solid #ff6fb1; outline-offset: 2px; }
+  @media (max-width: 639px) {
+    .saju-table { border-spacing: 0.3rem 0.3rem; }
+    .s-box { width: 66px; min-height: 84px; }
+    .s-han { font-size: 1.6rem; }
+    .saju-table .row-label { display: none; }
+    .saju-table { width: 100%; }
+    .s-god { white-space: normal; font-size: 0.62rem; line-height: 1.15; padding: 0.1rem 0.3rem; border-radius: 10px; }
+  }
+</style>
+
+<script>
+  import {
+    saju, elementCount, godCount, tenGod, mainStem, lifeStage, specialStars, luckPillars, yearPillar, dayPillarOf, branchRelation,
+    pillarName, pillarKo, STEMS, BRANCHES, HIDDEN, GOD_GROUP, type Pillar, type Element,
+  } from "../lib/saju";
+  import { DAY_MASTER, ELEMENT_INFO, FED_BY, FEEDS, TEN_GODS, GROUPS, STAGES, STARS, MATCH_STEM, MATCH_BRANCH } from "../data/saju";
+  import { getProfile, firstName, birthMoment, validBirthday, dayKey, store, esc, isObj } from "../lib/cosmic";
+  import { shareCard, SHARE_ICON } from "../lib/share";
+  import { track } from "../lib/track";
+
+  const $ = (id: string) => document.getElementById(id)!;
+  const form = $("s-form") as HTMLFormElement;
+  const field = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+  field("birthday").max = dayKey();
+  (($("s-match") as HTMLFormElement).elements.namedItem("b") as HTMLInputElement).max = dayKey();
+
+  const box = (han: string, el: Element, top: string, bottom: string, mine = false) => {
+    const info = ELEMENT_INFO[el];
+    return `<div class="s-box ${mine ? "is-me" : ""}" style="background:${info.bg};color:${info.ink}">
+      <span class="s-han" lang="zh">${han}</span><span class="text-[0.68rem] font-bold leading-tight">${top}</span><span class="text-[0.62rem] leading-tight opacity-80">${bottom}</span></div>`;
+  };
+  const stemBox = (i: number, mine = false) => box(STEMS[i].han, STEMS[i].el as Element, `${STEMS[i].yang ? "Yang" : "Yin"} ${STEMS[i].el}`, `<span lang="ko">${STEMS[i].ko}</span>${mine ? " · you" : ""}`, mine);
+  const branchBox = (i: number) => box(BRANCHES[i].han, BRANCHES[i].el as Element, BRANCHES[i].animal, `<span lang="ko">${BRANCHES[i].ko}</span> · ${BRANCHES[i].el}`);
+  const god = (g: string) => `<span class="s-god" title="${TEN_GODS[g].en}: ${TEN_GODS[g].text}"><span lang="ko">${g}</span> ${TEN_GODS[g].en}</span>`;
+  const elementRel = (a: Element, b: Element) => (a === b ? "same" : FEEDS[a] === b || FEEDS[b] === a ? "feeds" : "controls");
+
+  let current: { s: ReturnType<typeof saju>; name: string } | null = null;
+
+  const show = (name: string, birthday: string, time: string, gender: string, place?: string) => {
+    const moment = birthMoment({ name, birthday, time: time || undefined, place });
+    const s = saju(birthday, time || undefined, moment);
+    current = { s, name };
+    const ds = s.day.stem, me = STEMS[ds], meEl = me.el as Element, dm = DAY_MASTER[ds];
+    const cols: [string, string, Pillar | null][] = [["Hour", "시주", s.hour], ["Day", "일주", s.day], ["Month", "월주", s.month], ["Year", "년주", s.year]];
+    const empty = `<div class="s-box empty"><span class="s-han">?</span><span class="text-[0.65rem] font-bold">add birth time</span></div>`;
+
+    $("s-title").textContent = `${name ? name + "'s" : "Your"} four pillars: ${[s.hour, s.day, s.month, s.year].map((p) => (p ? pillarName(p) : "??")).join(" ")}`;
+    $("s-table").innerHTML = `
+      <thead><tr><th class="row-label"></th>${cols.map(([en, ko]) => `<th>${en}<br /><span lang="ko">${ko}</span></th>`).join("")}</tr></thead>
+      <tbody>
+        <tr><td class="row-label">Ten god</td>${cols.map(([en, , p]) => `<td>${p ? (en === "Day" ? `<span class="s-god">Day master</span>` : god(tenGod(ds, p.stem))) : ""}</td>`).join("")}</tr>
+        <tr><td class="row-label">Stem 천간</td>${cols.map(([en, , p]) => `<td>${p ? stemBox(p.stem, en === "Day") : empty}</td>`).join("")}</tr>
+        <tr><td class="row-label">Branch 지지</td>${cols.map(([, , p]) => `<td>${p ? branchBox(p.branch) : empty}</td>`).join("")}</tr>
+        <tr><td class="row-label">Ten god</td>${cols.map(([, , p]) => `<td>${p ? god(tenGod(ds, mainStem(p.branch))) : ""}</td>`).join("")}</tr>
+        <tr><td class="row-label">Hidden stems 지장간</td>${cols.map(([, , p]) => `<td lang="zh" class="font-bold">${p ? HIDDEN[p.branch].map((i) => STEMS[i].han).join(" ") : ""}</td>`).join("")}</tr>
+        <tr><td class="row-label">Life stage 12운성</td>${cols.map(([, , p]) => `<td>${p ? `<span lang="ko" class="font-bold">${STAGES[lifeStage(ds, p.branch)].ko}</span><br />${STAGES[lifeStage(ds, p.branch)].en}` : ""}</td>`).join("")}</tr>
+      </tbody>`;
+
+    // Day master and day pillar
+    const dayStage = STAGES[lifeStage(ds, s.day.branch)];
+    $("s-dm").innerHTML = `
+      <p class="kicker">Day master · <span lang="ko">일간</span> ${me.han} ${me.ko}${ELEMENT_INFO[meEl].ko}</p>
+      <p class="mt-1 font-display text-3xl font-bold">${dm.image}</p>
+      <p class="text-sm font-semibold text-ink/70">${me.yang ? "Yang" : "Yin"} ${me.el} · <span lang="ko">${pillarKo(s.day)}일주</span> (${pillarName(s.day)}), ${me.el.toLowerCase()} on the ${BRANCHES[s.day.branch].animal.toLowerCase()}</p>
+      <p class="mt-3 text-sm leading-relaxed">${dm.text}</p>
+      <p class="mt-2 text-sm leading-relaxed"><b>In love:</b> ${dm.love}</p>
+      <p class="mt-1 text-sm leading-relaxed"><b>Watch for:</b> ${dm.watch}</p>
+      <p class="mt-2 text-sm leading-relaxed">Your day master sits in the <b>${dayStage.en}</b> stage (<span lang="ko">${dayStage.ko}</span>) on its own branch: ${dayStage.text}.</p>`;
+
+    // Five elements
+    const count = elementCount(s), els = Object.keys(count) as Element[];
+    const total = els.reduce((t, e) => t + count[e], 0), max = Math.max(...els.map((e) => count[e])), min = Math.min(...els.map((e) => count[e]));
+    const weakest = els.filter((e) => count[e] === min);
+    const lucky = weakest.includes(FED_BY[meEl]) ? FED_BY[meEl] : weakest[0];
+    $("s-el").innerHTML = `
+      <p class="kicker">Five elements · <span lang="ko">오행</span></p>
+      <div class="mt-3 space-y-2">${els.map((e) => `<div class="flex items-center gap-3 text-sm"><span class="w-20 font-bold"><span lang="zh">${ELEMENT_INFO[e].han}</span> ${e}</span><span class="h-3 flex-1 overflow-hidden rounded-full border-2 border-ink bg-white"><span class="block h-full" style="width:${(count[e] / total) * 100}%;background:${ELEMENT_INFO[e].bg}"></span></span><span class="w-6 text-right font-mono text-xs">${count[e]}</span></div>`).join("")}</div>
+      <p class="mt-3 text-sm leading-relaxed">${els.filter((e) => count[e] === max).map((e) => ELEMENT_INFO[e].strong).join(" ")} ${els.filter((e) => count[e] === 0).map((e) => ELEMENT_INFO[e].low).join(" ")}</p>
+      <p class="mt-3 font-display text-xl font-bold">Lucky element: <span lang="zh">${ELEMENT_INFO[lucky].han}</span> ${lucky}</p>
+      <p class="mt-1 text-sm leading-relaxed">Bring in more ${lucky.toLowerCase()} with ${ELEMENT_INFO[lucky].boost}. Lucky colours: ${ELEMENT_INFO[lucky].colour}.</p>`;
+
+    // Ten gods
+    const gc = godCount(s), keys = Object.keys(gc) as (keyof typeof gc)[];
+    const gTotal = keys.reduce((t, k) => t + gc[k], 0), gMax = Math.max(...keys.map((k) => gc[k]));
+    $("s-gods").innerHTML = `
+      <div class="space-y-2">${keys.map((k) => `<div class="tile ${GROUPS[k].tint} !p-3"><div class="flex items-center justify-between gap-2"><span class="font-bold"><span lang="ko">${GROUPS[k].ko}</span> · ${GROUPS[k].en}</span><span class="font-mono text-sm">${gc[k]} / ${gTotal}</span></div><span class="mt-2 block h-2.5 overflow-hidden rounded-full border-2 border-ink bg-white"><span class="block h-full bg-ink" style="width:${(gc[k] / gTotal) * 100}%"></span></span></div>`).join("")}</div>
+      <div class="space-y-3 text-sm leading-relaxed">
+        ${gMax >= 3 ? keys.filter((k) => gc[k] === gMax).map((k) => `<p><b>${GROUPS[k].en}:</b> ${GROUPS[k].strong}</p>`).join("") : `<p>Your ten gods are spread fairly evenly, which is read as a flexible, all-round chart: no single drive takes over.</p>`}
+        ${keys.filter((k) => gc[k] === 0).map((k) => `<p><b>${GROUPS[k].en}:</b> ${GROUPS[k].low}</p>`).join("")}
+        <p class="text-xs text-mute">Hover or tap and hold a ten-god label in your chart to see what it means.</p>
+      </div>`;
+
+    // Special stars
+    const stars = specialStars(s);
+    $("s-stars").innerHTML = (Object.keys(STARS) as (keyof typeof STARS)[]).map((k) => {
+      const has = stars[k].length > 0, st = STARS[k];
+      return `<div class="tile ${has ? "bg-butter" : "bg-white opacity-70"}">
+        <p class="kicker">${has ? "You have it ✦" : "Not in your chart"}</p>
+        <p class="mt-1 font-display text-xl font-bold"><span lang="ko">${st.ko}</span> · ${st.en}</p>
+        <p class="mt-1 text-sm leading-relaxed">${st.text}</p>
+        ${has ? `<p class="mt-1 text-xs font-bold text-mute">Found on <span lang="zh">${stars[k].map((b) => BRANCHES[b].han).join(", ")}</span> (${stars[k].map((b) => BRANCHES[b].animal).join(", ")})</p>` : ""}
+      </div>`;
+    }).join("");
+
+    // Ten-year luck
+    const [by, bm, bd] = birthday.split("-").map(Number);
+    const age = (Date.now() - new Date(by, bm - 1, bd).getTime()) / (365.2425 * 86400000);
+    if (gender === "female" || gender === "male") {
+      const L = luckPillars(s, moment, gender);
+      const nowIdx = L.list.findIndex((x) => age >= x.from && age < x.from + 10);
+      const cur = nowIdx >= 0 ? L.list[nowIdx] : null;
+      $("s-luck").innerHTML = `
+        <p class="text-sm text-mute">Your cycles run ${L.forward ? "forward" : "backward"} from your month pillar, starting around age ${L.start}${age < L.start ? "" : ". The pink one is the decade you are in now"}.</p>
+        <div class="s-luck mt-3">${L.list.map((x, i) => `<div class="${i === nowIdx ? "now" : ""}"><p class="mb-1 text-center text-xs font-extrabold">${x.from}-${x.to}</p>${box(pillarName(x.pillar), STEMS[x.pillar.stem].el as Element, god(tenGod(ds, x.pillar.stem)).replace(/<[^>]+>/g, "").trim(), `<span lang="ko">${pillarKo(x.pillar)}</span>`)}</div>`).join("")}</div>
+        ${cur ? `<div class="tile mt-4 bg-mint"><p class="kicker">Now · age ${cur.from}-${cur.to} · ${pillarName(cur.pillar)} <span lang="ko">${pillarKo(cur.pillar)}</span></p><p class="mt-1 text-sm leading-relaxed">This is ${GROUPS[GOD_GROUP[tenGod(ds, cur.pillar.stem)]].luck} The ${STEMS[cur.pillar.stem].el.toLowerCase()} and ${BRANCHES[cur.pillar.branch].el.toLowerCase()} of this decade ${[STEMS[cur.pillar.stem].el, BRANCHES[cur.pillar.branch].el].includes(lucky) ? "include your lucky element, so it is a supportive time." : "test you in new ways, so lean on your lucky element."}</p></div>` : ""}`;
+    } else {
+      $("s-luck").innerHTML = `<p class="text-sm">Choose <b>Woman</b> or <b>Man</b> above to see your ten-year luck pillars. Traditional Saju uses it to decide whether your cycles run forward or backward.</p>`;
+    }
+
+    // Yearly and daily luck
+    const t = new Date(), ty = t.getFullYear();
+    const yearTile = (year: number, tint: string) => {
+      const yp = yearPillar(year), g = tenGod(ds, yp.stem);
+      return `<div class="tile ${tint}"><p class="kicker">${year} · ${pillarName(yp)} <span lang="ko">${pillarKo(yp)}년</span></p>
+        <p class="mt-1 font-display text-xl font-bold">${god(g)}</p>
+        <p class="mt-2 text-sm leading-relaxed">For you, ${year} is ${GROUPS[GOD_GROUP[g]].luck.replace("a decade", "a year")}</p>
+        <p class="mt-1 text-sm leading-relaxed"><b>${TEN_GODS[g].en}:</b> ${TEN_GODS[g].text}</p>
+        <p class="mt-1 text-xs text-mute">The year of the ${STEMS[yp.stem].el.toLowerCase()} ${BRANCHES[yp.branch].animal.toLowerCase()}, from Ipchun in early February.</p></div>`;
+    };
+    const dp = dayPillarOf(ty, t.getMonth() + 1, t.getDate()), dg = tenGod(ds, dp.stem);
+    $("s-years").innerHTML = yearTile(ty, "bg-sky") + yearTile(ty + 1, "bg-lilac") + `
+      <div class="tile bg-butter"><p class="kicker">Today · ${pillarName(dp)} <span lang="ko">${pillarKo(dp)}일</span></p>
+        <p class="mt-1 font-display text-xl font-bold">${god(dg)}</p>
+        <p class="mt-2 text-sm leading-relaxed">Today's energy for you: ${TEN_GODS[dg].text.toLowerCase()}</p>
+        <p class="mt-1 text-xs text-mute">Your daily 일진 changes at midnight.</p></div>`;
+
+    $("s-out").hidden = false;
+    $("s-match-out").innerHTML = "";
+    track("saju_reading", { birth_time: !!time, luck: !!gender });
+  };
+
+  // Share
+  const shareBtn = $("s-share") as HTMLButtonElement;
+  shareBtn.innerHTML = `${SHARE_ICON} ${shareBtn.textContent}`;
+  shareBtn.addEventListener("click", () => {
+    if (!current) return;
+    const { s, name } = current, me = STEMS[s.day.stem];
+    const count = elementCount(s);
+    shareCard({
+      kicker: "Saju · 사주", tint: "#ffd9c2", name: name ? `${name}'s four pillars` : undefined,
+      title: DAY_MASTER[s.day.stem].image,
+      subtitle: `${[s.hour, s.day, s.month, s.year].map((p) => (p ? pillarName(p) : "")).join(" ").trim()} · ${me.yang ? "Yang" : "Yin"} ${me.el}`,
+      body: DAY_MASTER[s.day.stem].text,
+      rows: (Object.keys(count) as Element[]).map((e) => ({ label: e, value: `${Math.round((count[e] / (s.hour ? 8 : 6)) * 100)}%` })),
+      filename: `saju-${pillarKo(s.day)}`,
+    }, shareBtn);
+  });
+
+  // Compatibility
+  $("s-match").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const b = ((e.target as HTMLFormElement).elements.namedItem("b") as HTMLInputElement).value;
+    if (!current || !validBirthday(b)) return;
+    const [y, m, d] = b.split("-").map(Number);
+    const them = dayPillarOf(y, m, d), us = current.s.day;
+    const a = STEMS[us.stem], o = STEMS[them.stem];
+    const rel = elementRel(a.el as Element, o.el as Element);
+    const br = MATCH_BRANCH[branchRelation(us.branch, them.branch)];
+    const score = Math.min(99, br.score + (rel === "feeds" ? 5 : rel === "same" ? 2 : -4));
+    $("s-match-out").innerHTML = `
+      <div class="grid gap-4 md:grid-cols-[auto_1fr]">
+        <div class="flex items-center justify-center gap-3">
+          ${box(pillarName(us), a.el as Element, "You", `<span lang="ko">${pillarKo(us)}</span>`)}
+          <span class="font-display text-3xl font-bold">+</span>
+          ${box(pillarName(them), o.el as Element, "Them", `<span lang="ko">${pillarKo(them)}</span>`)}
+        </div>
+        <div class="tile ${score >= 85 ? "bg-mint" : score >= 65 ? "bg-butter" : "bg-blush"}">
+          <p class="kicker">${score}% · ${br.label}</p>
+          <p class="mt-1 font-display text-xl font-bold">${DAY_MASTER[us.stem].image} and ${DAY_MASTER[them.stem].image.replace(/^The /, "the ")}</p>
+          <p class="mt-2 text-sm leading-relaxed">${MATCH_STEM[rel]}</p>
+          <p class="mt-1 text-sm leading-relaxed">${br.text}</p>
+        </div>
+      </div>`;
+  });
+
+  // Remember only the luck-cycle choice, on this device.
+  const saved = store.get<unknown>("cc-saju");
+  if (isObj(saved) && (saved.gender === "female" || saved.gender === "male")) field("gender").value = saved.gender;
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const birthday = field("birthday").value;
+    if (!validBirthday(birthday)) return;
+    store.set("cc-saju", { gender: field("gender").value });
+    const p = getProfile();
+    const samePerson = p && p.birthday === birthday;
+    show(esc(field("name").value.trim()), birthday, field("time").value, field("gender").value, samePerson ? p.place : undefined);
+    $("s-out").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  const p = getProfile();
+  if (p) {
+    field("name").value = firstName(p);
+    field("birthday").value = p.birthday;
+    field("time").value = p.time || "";
+    show(esc(firstName(p)), p.birthday, p.time || "", field("gender").value, p.place);
+  }
+</script>

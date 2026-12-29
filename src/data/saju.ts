@@ -26,3 +26,61 @@ export const ELEMENT_INFO: Record<Element, { ko: string; han: string; colour: st
 // The generating cycle: wood feeds fire, fire makes earth, earth holds metal, metal carries water, water feeds wood.
 export const FEEDS: Record<Element, Element> = { Wood: "Fire", Fire: "Earth", Earth: "Metal", Metal: "Water", Water: "Wood" };
 export const FED_BY: Record<Element, Element> = { Fire: "Wood", Earth: "Fire", Metal: "Earth", Water: "Metal", Wood: "Water" };
+
+// The ten gods (십신), in five families. Each says what part of life a character speaks to.
+export const TEN_GODS: Record<string, { han: string; en: string; text: string }> = {
+  비견: { han: "比肩", en: "Friend", text: "Independence, self-belief and people on your level." },
+  겁재: { han: "劫財", en: "Rival", text: "Competition, boldness and sharing what you have." },
+  식신: { han: "食神", en: "Talent", text: "Easy creativity, good food and enjoying life." },
+  상관: { han: "傷官", en: "Rebel", text: "Sharp expression, breaking rules and standing out." },
+  편재: { han: "偏財", en: "Big money", text: "Windfalls, business, risk and wide social circles." },
+  정재: { han: "正財", en: "Steady money", text: "Earned income, saving and careful planning." },
+  편관: { han: "偏官", en: "Challenger", text: "Pressure, courage and rising to a hard task." },
+  정관: { han: "正官", en: "Honour", text: "Status, responsibility and doing things properly." },
+  편인: { han: "偏印", en: "Intuition", text: "Unusual ideas, spirituality and learning alone." },
+  정인: { han: "正印", en: "Support", text: "Learning, mothering, qualifications and being looked after." },
+};
+
+export const GROUPS = {
+  self: { ko: "비겁", en: "Self and friends", tint: "bg-sky", strong: "Lots of self energy: you are independent and determined, and you would rather do it your own way. Friends and siblings matter a lot.", low: "Little self energy: you are easy-going and generous, but remember to stand up for what you want." , luck: "a decade of independence and going your own way. Friends and peers matter, and so does guarding your money from too much sharing." },
+  output: { ko: "식상", en: "Talent and expression", tint: "bg-peach", strong: "Lots of expression: you are creative, talkative and full of ideas, and you need an outlet to feel well.", low: "Little expression: you may keep ideas to yourself, so writing, art or simply speaking up helps you shine.", luck: "a decade of creativity, self-expression and showing your talents. Good for starting projects, performing and, for some, children." },
+  wealth: { ko: "재성", en: "Money and results", tint: "bg-mint", strong: "Lots of wealth energy: you are practical and goal-minded, with a natural eye for money and results.", low: "Little wealth energy: money may matter less to you than meaning, so simple budgeting habits protect you.", luck: "a decade of money, work results and practical goals. Good for earning, building assets and, in a man's chart, for love." },
+  power: { ko: "관성", en: "Career and status", tint: "bg-lilac", strong: "Lots of power energy: you are responsible and ambitious, and you rise well within structures and rules.", low: "Little power energy: you dislike being told what to do, so self-employment or flexible roles may suit you.", luck: "a decade of career, responsibility and recognition. Promotions and pressure both grow, and in a woman's chart it often brings partnership." },
+  resource: { ko: "인성", en: "Learning and support", tint: "bg-butter", strong: "Lots of resource energy: you love learning, think deeply and attract mentors and helpers.", low: "Little resource energy: you are self-taught and practical. Asking for help is a skill worth practising.", luck: "a decade of study, qualifications, rest and support from others. Good for learning, property and looking after your health." },
+} as const;
+
+export const STAGES = [
+  { ko: "장생", en: "Birth", text: "fresh beginnings and natural support" },
+  { ko: "목욕", en: "Bathing", text: "charm, change and a little restlessness" },
+  { ko: "관대", en: "Coming of age", text: "confidence and wanting to prove yourself" },
+  { ko: "건록", en: "Prime", text: "independence and earning your own way" },
+  { ko: "제왕", en: "Peak", text: "strength, leadership and strong will" },
+  { ko: "쇠", en: "Decline", text: "maturity, calm and good judgement" },
+  { ko: "병", en: "Illness", text: "sensitivity, compassion and imagination" },
+  { ko: "사", en: "Death", text: "deep focus and quiet thinking" },
+  { ko: "묘", en: "Tomb", text: "saving, collecting and keeping things safe" },
+  { ko: "절", en: "Cut-off", text: "sudden change and fresh starts" },
+  { ko: "태", en: "Conception", text: "new ideas and hope" },
+  { ko: "양", en: "Nurture", text: "being cared for and growing gently" },
+];
+
+export const STARS = {
+  peach: { ko: "도화살", han: "桃花煞", en: "Peach blossom", text: "Charm and attraction. People notice you, romance finds you and you shine in anything to do with beauty, art or the public eye." },
+  horse: { ko: "역마살", han: "驛馬煞", en: "Travelling horse", text: "Movement and travel. You are restless in one place, and moving, working abroad or a job on the go can bring your luck." },
+  canopy: { ko: "화개살", han: "華蓋煞", en: "Flower canopy", text: "Art, spirituality and solitude. You have a deep inner world and a gift for study, religion or creative work." },
+  noble: { ko: "천을귀인", han: "天乙貴人", en: "Noble helper", text: "The luckiest star. Help arrives when you need it most, often from a kind or powerful person." },
+} as const;
+
+// Compatibility between two day masters and two day branches.
+export const MATCH_STEM = {
+  same: "You share the same element, so you understand each other quickly and stand side by side like friends.",
+  feeds: "One of you naturally feeds the other's element, so care and support flow easily, as long as the giver is cared for too.",
+  controls: "One of you controls the other's element. That brings attraction and challenge: it works when respect goes both ways.",
+} as const;
+export const MATCH_BRANCH = {
+  harmony: { label: "Six harmony (육합)", score: 92, text: "Your day branches form a harmony pair, the classic sign of a natural, easy bond at home." },
+  trine: { label: "Three harmony (삼합)", score: 85, text: "Your day branches share a trine, so you work as a team and want similar things." },
+  same: { label: "Same branch", score: 75, text: "Your day branches match, so you have the same habits and needs, good and bad." },
+  neutral: { label: "Neutral", score: 68, text: "Your day branches are neutral, so the bond is what you make of it." },
+  clash: { label: "Clash (충)", score: 50, text: "Your day branches clash, which brings sparks and friction. Patience and space keep it healthy." },
+} as const;

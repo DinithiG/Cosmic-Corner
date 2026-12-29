@@ -23,6 +23,7 @@ const T: Dict = {
   "nav.angel": { si: "දේවදූත අංක", ta: "தேவதை எண்கள்" },
   "nav.dreams": { si: "සිහින", ta: "கனவுகள்" },
   "nav.y2027": { si: "2027 අනාවැකි", ta: "2027 கணிப்புகள்" },
+  "nav.saju": { si: "සාජු (කොරියානු)", ta: "சாஜு (கொரிய)" },
   "nav.chinese": { si: "චීන රාශි", ta: "சீன ராசி" },
   "nav.chart": { si: "✦ මගේ කේන්දරය", ta: "✦ என் ஜாதகம்" },
   // Profile form
@@ -56,6 +57,7 @@ const T: Dict = {
   "foot.angel": { si: "දේවදූත අංක", ta: "தேவதை எண்கள்" },
   "foot.dreams": { si: "සිහින අර්ථ", ta: "கனவு அகராதி" },
   "foot.y2027": { si: "2027 අනාවැකි", ta: "2027 கணிப்புகள்" },
+  "foot.saju": { si: "සාජු කියවීම", ta: "சாஜு வாசிப்பு" },
   "foot.chinese": { si: "චීන රාශි චක්‍රය", ta: "சீன ராசிச் சக்கரம்" },
   "foot.cookie": { si: "වාසනා කුකී", ta: "அதிர்ஷ்ட குக்கீ" },
   // Notice shown while the readings themselves are English only

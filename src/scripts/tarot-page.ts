@@ -2,6 +2,7 @@
 import { DECK, cardSlug, type TarotCard } from "../data/tarot";
 import { cardImg, cardBackSVG } from "../lib/tarot-art";
 import { store, dayKey, niceDate, pick, shuffle, getProfile, firstName, esc } from "../lib/cosmic";
+import { track } from "../lib/track";
 import { spreadByKey, saveReading, getReadings, updateNote, deleteReading, clearReadings, isFav, toggleFav, HEART, getDaily, type Daily, type Pull, type Reading } from "../lib/tarot-store";
 import { shareCard, SHARE_ICON } from "../lib/share";
 
@@ -269,6 +270,7 @@ const choose = (btnEl: HTMLButtonElement, card: TarotCard) => {
     hint.textContent = "Turning your card…";
     const daily: Daily = { date: dayKey(), main: { id: card.id, reversed: isRev() } };
     store.set("cc-tarot", daily);
+    track("tarot_reading", { spread: "daily" });
     setTimeout(() => {
       renderDaily(daily);
       renderJournal();
@@ -289,6 +291,7 @@ const choose = (btnEl: HTMLButtonElement, card: TarotCard) => {
   }
   hint.textContent = "Turning your cards…";
   const rec = saveReading({ spread: sp.key, cards: picks, question: questionEl.value.trim() || undefined });
+  track("tarot_reading", { spread: sp.key });
   setTimeout(() => {
     renderSpread(rec);
     renderJournal();

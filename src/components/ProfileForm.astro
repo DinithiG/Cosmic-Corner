@@ -39,6 +39,7 @@ import { CITIES } from "../data/cities";
 
 <script>
   import { getProfile, setProfile, clearProfile, validBirthday, dayKey } from "../lib/cosmic";
+  import { track } from "../lib/track";
   import { findCity } from "../data/cities";
 
   document.querySelectorAll<HTMLFormElement>("form.profile-form").forEach((form) => {
@@ -72,6 +73,7 @@ import { CITIES } from "../data/cities";
         return;
       }
       setProfile({ name: el("name").value.trim(), birthday: el("birthday").value, time: el("time").value || undefined, place: city?.name });
+      track("profile_saved", { birth_time: !!el("time").value, birthplace: !!city });
       form.querySelector<HTMLElement>(".profile-blocked")!.hidden = !!getProfile();
     });
     el("place").addEventListener("input", () => el("place").setCustomValidity(""));

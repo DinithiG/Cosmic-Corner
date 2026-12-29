@@ -93,6 +93,7 @@ const tools = [
         </div>
         <div id="chart-tiles" class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
         <div id="natal" class="mt-10"></div>
+        <div id="saju" class="mt-12"></div>
       </div>
     </section>
 
@@ -226,6 +227,17 @@ const tools = [
   #natal :global(.natal-sign) {
     display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; border: 2px solid #111; font-size: 1.1rem;
   }
+  #saju :global(.saju-grid) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; max-width: 460px; margin: 0 auto; }
+  #saju :global(.saju-col) { display: grid; gap: 0.5rem; align-content: start; }
+  #saju :global(.saju-label) { text-align: center; font-size: 0.72rem; font-weight: 800; line-height: 1.2; color: #6b6478; }
+  #saju :global(.saju-box) {
+    display: grid; justify-items: center; align-content: center; gap: 0.15rem; min-height: 104px; padding: 0.5rem 0.25rem;
+    border: 2.5px solid #111; border-radius: 16px; text-align: center; box-shadow: 3px 3px 0 #111;
+  }
+  #saju :global(.saju-box.is-me) { outline: 4px solid #ff6fb1; outline-offset: 2px; }
+  #saju :global(.saju-empty) { background: #fff; border-style: dashed; box-shadow: none; color: #6b6478; cursor: pointer; }
+  #saju :global(div.saju-empty) { cursor: default; }
+  #saju :global(.saju-han) { font-family: "Noto Serif SC", "Songti SC", "PingFang SC", serif; font-size: 2.1rem; font-weight: 700; line-height: 1.1; }
   @media (max-width: 639px) {
     #natal :global(.natal-row) { grid-template-columns: auto 1fr; padding: 0.7rem; gap: 0.7rem; }
     #natal :global(.natal-sign) { display: none; }
@@ -238,13 +250,15 @@ const tools = [
 
 <script>
   import {
-    getProfile, firstName, birthParts, profileSign, natalMoon, risingSign, birthChart, lifePath, personalYear, personalMonth, seeded, pick,
+    getProfile, firstName, birthParts, profileSign, natalMoon, risingSign, birthChart, birthMoment, lifePath, personalYear, personalMonth, seeded, pick,
     horoscope, starRow, moonPhase, moonLongitude, signAtLongitude, moonSVG, greeting, niceDate, store, dayKey, esc, vs,
   } from "../lib/cosmic";
   import { NUMBERS, PERSONAL_YEAR, PERSONAL_MONTH, RISING } from "../data/extras";
   import { chineseSign } from "../data/chinese";
   import { PLANETS, SUN_TEXT, ELEMENT_TEXT, MODE_TEXT, SUN_MOON, STYLE, andList, howYouDo } from "../data/natal";
   import type { Sign } from "../data/signs";
+  import { saju, elementCount, pillarName, pillarKo, STEMS, BRANCHES, type Pillar, type Element } from "../lib/saju";
+  import { DAY_MASTER, ELEMENT_INFO, FEEDS, FED_BY } from "../data/saju";
   import { getDaily } from "../lib/tarot-store";
   import { AFFIRMATIONS, QUESTIONS, JOURNAL_PROMPTS, REMINDERS } from "../data/daily";
   import { QUESTS } from "../data/fortunes";
@@ -338,6 +352,83 @@ const tools = [
       </div>`;
   };
 
+  // Saju: the four pillars, the day master and the balance of the five elements.
+  const renderSaju = (p: NonNullable<ReturnType<typeof getProfile>>, name: string, czAnimal: string) => {
+    const s = saju(p.birthday, p.time, birthMoment(p));
+    const count = elementCount(s);
+    const me = STEMS[s.day.stem], dm = DAY_MASTER[s.day.stem], meEl = me.el as Element;
+    const els = Object.keys(count) as Element[];
+    const total = els.reduce((t, e) => t + count[e], 0);
+    const max = Math.max(...els.map((e) => count[e]));
+    const strong = els.filter((e) => count[e] === max);
+    const missing = els.filter((e) => count[e] === 0);
+    const min = Math.min(...els.map((e) => count[e]));
+    const weakest = els.filter((e) => count[e] === min);
+    const lucky = weakest.includes(FED_BY[meEl]) ? FED_BY[meEl] : weakest[0];
+    const box = (han: string, el: Element, top: string, bottom: string, mine = false) => {
+      const info = ELEMENT_INFO[el];
+      return `<div class="saju-box ${mine ? "is-me" : ""}" style="background:${info.bg};color:${info.ink}">
+        <span class="saju-han" lang="zh">${han}</span>
+        <span class="text-[0.7rem] font-bold leading-tight">${top}</span>
+        <span class="text-[0.65rem] leading-tight opacity-80">${bottom}</span>
+      </div>`;
+    };
+    const col = (label: string, ko: string, pl: Pillar | null, isDay = false) => {
+      if (!pl) return `<div class="saju-col"><p class="saju-label">${label}<br /><span lang="ko">${ko}</span></p>
+        <button type="button" class="add-rising saju-box saju-empty"><span class="saju-han">?</span><span class="text-[0.7rem] font-bold leading-tight">Add birth time</span></button>
+        <div class="saju-box saju-empty"><span class="saju-han">?</span></div></div>`;
+      const st = STEMS[pl.stem], br = BRANCHES[pl.branch];
+      return `<div class="saju-col"><p class="saju-label">${label}<br /><span lang="ko">${ko}</span></p>
+        ${box(st.han, st.el as Element, `${st.yang ? "Yang" : "Yin"} ${st.el}`, `<span lang="ko">${st.ko}</span>${isDay ? " · you" : ""}`, isDay)}
+        ${box(br.han, br.el as Element, br.animal, `<span lang="ko">${br.ko}</span> · ${br.el}`)}
+        <p class="mt-1 text-center text-xs font-bold text-mute" lang="ko">${pillarKo(pl)}</p></div>`;
+    };
+    const yearAnimal = BRANCHES[s.year.branch].animal;
+
+    $("saju").innerHTML = `
+      <p class="eyebrow mb-3 !bg-peach">Saju · <span lang="ko">사주팔자</span></p>
+      <h3 class="text-3xl">${name}'s four pillars</h3>
+      <p class="mt-1 text-sm text-mute">Korean Saju reads your birth year, month, day and hour as eight characters: a heavenly stem over an earthly branch for each. Read right to left, from year to hour.</p>
+      <div class="mt-5 grid gap-6 lg:grid-cols-[auto_1fr]">
+        <div>
+          <div class="saju-grid">
+            ${col("Hour", "시주", s.hour)}${col("Day", "일주", s.day, true)}${col("Month", "월주", s.month)}${col("Year", "년주", s.year)}
+          </div>
+          <p class="mt-3 text-center font-display text-lg font-bold" lang="zh">${[s.hour, s.day, s.month, s.year].map((x) => (x ? pillarName(x) : "??")).join(" ")}</p>
+        </div>
+        <div class="space-y-4">
+          <div class="tile bg-blush">
+            <p class="kicker">Your day master · <span lang="ko">일간</span> ${me.han} ${me.ko}${ELEMENT_INFO[meEl].ko}</p>
+            <p class="mt-1 font-display text-2xl font-bold">${dm.image} <span class="text-base font-semibold text-mute">· ${me.yang ? "Yang" : "Yin"} ${me.el}</span></p>
+            <p class="mt-2 text-sm leading-relaxed">${dm.text}</p>
+            <p class="mt-2 text-sm leading-relaxed"><b>In love:</b> ${dm.love}</p>
+            <p class="mt-1 text-sm leading-relaxed"><b>Watch for:</b> ${dm.watch}</p>
+            <p class="mt-2 text-xs text-mute">The day master is the stem of your day pillar, the character that stands for you in a Saju reading. ${me.el} is fed by ${FED_BY[meEl].toLowerCase()} and feeds ${FEEDS[meEl].toLowerCase()}.</p>
+          </div>
+        </div>
+      </div>
+      <div class="mt-5 grid gap-4 md:grid-cols-2">
+        <div class="tile bg-white">
+          <p class="kicker">Your five elements · <span lang="ko">오행</span></p>
+          <div class="mt-3 space-y-2">
+            ${els.map((e) => `<div class="flex items-center gap-3 text-sm">
+              <span class="w-20 font-bold"><span lang="zh">${ELEMENT_INFO[e].han}</span> ${e}</span>
+              <span class="h-3 flex-1 overflow-hidden rounded-full border-2 border-ink bg-white"><span class="block h-full border-r-2 border-ink" style="width:${(count[e] / total) * 100}%;background:${ELEMENT_INFO[e].bg}"></span></span>
+              <span class="w-6 text-right font-mono text-xs">${count[e]}</span></div>`).join("")}
+          </div>
+          <p class="mt-3 text-xs text-mute">Out of ${total} characters${s.hour ? "" : " (six until you add your birth time)"}.</p>
+        </div>
+        <div class="tile bg-butter">
+          <p class="kicker">Your Saju reading</p>
+          <p class="mt-2 text-sm leading-relaxed">${strong.map((e) => ELEMENT_INFO[e].strong).join(" ")}</p>
+          ${missing.length ? `<p class="mt-2 text-sm leading-relaxed">${missing.map((e) => ELEMENT_INFO[e].low).join(" ")}</p>` : `<p class="mt-2 text-sm leading-relaxed">All five elements appear in your chart, which is read as a well-rounded balance.</p>`}
+          <p class="mt-3 font-display text-xl font-bold">Lucky element: <span lang="zh">${ELEMENT_INFO[lucky].han}</span> ${lucky}</p>
+          <p class="mt-1 text-sm leading-relaxed">Bring in more ${lucky.toLowerCase()} with ${ELEMENT_INFO[lucky].boost}. Lucky colours: ${ELEMENT_INFO[lucky].colour}.</p>
+        </div>
+      </div>
+      <p class="mt-3 text-xs text-mute">The Saju year starts at Ipchun, around 4 February, so your Saju year animal is the ${yearAnimal}${yearAnimal !== czAnimal ? `, while the Chinese zodiac, which starts at Lunar New Year, makes you a ${czAnimal}` : ""}. Months follow the solar terms and the day turns at midnight, using the local clock time you were born.</p>`;
+  };
+
   const setEdit = (open: boolean) => {
     $("edit-box").hidden = !open;
     $("edit-profile").textContent = open ? "Close" : "Edit my details";
@@ -407,6 +498,7 @@ const tools = [
     ].join("");
 
     renderNatal(p, name, sun, moon.sign, moon.alt, rising);
+    renderSaju(p, name, cz.animal.name);
 
     // Today's horoscope
     const h = horoscope(sun);

@@ -1,0 +1,28 @@
+// Saju reading text: the ten day masters and the five elements. Original text written for this site.
+import type { Element } from "../lib/saju";
+
+// The day stem is "you" in a Saju chart (일간, the day master).
+export const DAY_MASTER: { image: string; ko: string; text: string; love: string; watch: string }[] = [
+  { image: "The tall tree", ko: "큰 나무", text: "You grow straight towards your goals, steady and principled. People lean on you like shade on a hot day, and you lead by example rather than by talking.", love: "Loyal and protective, you want a partner you can grow alongside.", watch: "A tree that never bends can snap, so let yourself be flexible sometimes." },
+  { image: "The flower and vine", ko: "꽃과 덩굴", text: "Gentle, flexible and quietly determined, you find a way around any wall. You are charming, artistic and brilliant at bringing people together.", love: "You bloom with a caring, steady partner who lets you be soft.", watch: "You can worry too much about what others think of you." },
+  { image: "The sun", ko: "태양", text: "Bright, generous and impossible to ignore, you warm everyone around you. You are open, optimistic and happiest when you can share what you have.", love: "Big-hearted and passionate, you give love freely and loudly.", watch: "You burn hot and then need rest, and you can promise more than fits in a day." },
+  { image: "The candle", ko: "촛불", text: "A soft, steady light. You are thoughtful, warm and perceptive, lighting the way for others in quiet ways. Your mind is sharp and your heart is kind.", love: "Devoted and attentive, you notice every small detail about the person you love.", watch: "Moods can flicker, and you can overthink in the dark." },
+  { image: "The mountain", ko: "큰 산", text: "Solid, calm and trustworthy, you are the person others rely on. You move at your own pace, and very little knocks you over.", love: "Steady and faithful, you show love by always being there.", watch: "Once your mind is made up, you can be very hard to move." },
+  { image: "The garden soil", ko: "정원의 흙", text: "Nurturing and practical, you help people and ideas grow. You are adaptable, modest and very good at caring for the details that others forget.", love: "Caring and supportive, you make a home wherever you go.", watch: "You can give so much that you forget your own needs." },
+  { image: "The sword", ko: "칼과 바위", text: "Strong, direct and fair, you cut through problems with courage. You have a powerful sense of justice and stay loyal to the people you trust.", love: "Honest and protective, you love with total loyalty.", watch: "Your words can come out sharper than you mean them." },
+  { image: "The jewel", ko: "보석", text: "Refined, elegant and sensitive, you shine with your own quiet sparkle. You have high standards and a wonderful eye for beauty.", love: "You want to be treasured, and you treasure back.", watch: "Criticism can sting, and perfectionism can weigh on you." },
+  { image: "The ocean", ko: "바다", text: "Big-thinking, free and full of energy, you flow towards adventure and new ideas. You are clever, sociable and hard to hold in one place.", love: "Passionate and generous, you need a partner who gives you room to roam.", watch: "You can get restless and spread yourself too wide." },
+  { image: "The rain", ko: "비와 이슬", text: "Gentle, intuitive and wise, you nourish everything you touch. You understand people deeply and notice what others miss.", love: "Tender and imaginative, you love with your whole heart.", watch: "You soak up other people's moods, so protect your energy." },
+];
+
+export const ELEMENT_INFO: Record<Element, { ko: string; han: string; colour: string; bg: string; ink: string; strong: string; low: string; boost: string }> = {
+  Wood: { ko: "목", han: "木", colour: "green", bg: "#bfe8c3", ink: "#111", strong: "Plenty of wood makes you growing, kind and full of plans.", low: "You have little wood, so starting things and believing in growth can take effort.", boost: "plants, green colours, mornings outdoors and learning something new" },
+  Fire: { ko: "화", han: "火", colour: "red and pink", bg: "#ffb3a7", ink: "#111", strong: "Plenty of fire makes you warm, expressive and passionate.", low: "You have little fire, so joy and confidence may need a gentle push.", boost: "sunshine, red and pink, laughter and time with people you love" },
+  Earth: { ko: "토", han: "土", colour: "yellow and beige", bg: "#ffe08a", ink: "#111", strong: "Plenty of earth makes you steady, reliable and caring.", low: "You have little earth, so routines and feeling settled may not come easily.", boost: "routines, yellow and beige, cooking and time in nature" },
+  Metal: { ko: "금", han: "金", colour: "white and silver", bg: "#eceff3", ink: "#111", strong: "Plenty of metal makes you focused, disciplined and fair.", low: "You have little metal, so boundaries and finishing things can be harder.", boost: "tidy spaces, white and silver, clear goals and learning to say no" },
+  Water: { ko: "수", han: "水", colour: "navy and black", bg: "#2f3b6b", ink: "#fff", strong: "Plenty of water makes you wise, intuitive and adaptable.", low: "You have little water, so rest and reflection may get squeezed out.", boost: "rest, navy and black, swimming or long baths and quiet thinking time" },
+};
+
+// The generating cycle: wood feeds fire, fire makes earth, earth holds metal, metal carries water, water feeds wood.
+export const FEEDS: Record<Element, Element> = { Wood: "Fire", Fire: "Earth", Earth: "Metal", Metal: "Water", Water: "Wood" };
+export const FED_BY: Record<Element, Element> = { Fire: "Wood", Earth: "Fire", Metal: "Earth", Water: "Metal", Wood: "Water" };

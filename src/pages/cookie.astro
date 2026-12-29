@@ -305,6 +305,7 @@ const ICONS: Record<string, string> = {
   import { FLAVOURS, QUESTS, LUCKY } from "../data/fortunes";
   import { store, pick, shuffle, getProfile, firstName } from "../lib/cosmic";
   import { shareCard, SHARE_ICON } from "../lib/share";
+  import { track } from "../lib/track";
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id.replace(/^#/, "")) as T;
 
   // ---------- Fortune cookie ----------
@@ -400,6 +401,7 @@ const ICONS: Record<string, string> = {
       current = { text: f.text, flavour: f.flavour.label, nums };
       opened += 1;
       store.set("cc-cookies", opened);
+      track("cookie_cracked", { flavour: f.flavour.label });
       showCount();
     }, 1250);
   });

@@ -1,5 +1,6 @@
 // Shareable image cards, drawn in the browser with <canvas>. Nothing is uploaded anywhere:
 // the image is either handed to the phone's share sheet or downloaded.
+import { track } from "./track";
 
 export interface ShareImage { src: string; reversed?: boolean; label?: string }
 export interface ShareRow { label: string; value: string }
@@ -289,6 +290,7 @@ const preview = (blob: Blob, name: string) => {
 export const shareCard = async (c: ShareCard, button?: HTMLButtonElement) => {
   const label = button?.innerHTML;
   if (button) { button.disabled = true; button.textContent = "Making your image…"; }
+  track("share_image", { card: c.kicker.split(" · ")[0] });
   try {
     const cv = await drawShareCard(c);
     const blob: Blob = await new Promise((r) => cv.toBlob((b) => r(b!), "image/png"));

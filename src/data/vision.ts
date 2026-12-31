@@ -1,8 +1,8 @@
 // Vision board settings: export sizes, styles, backgrounds, word-tile colours and the built-in photo library.
 
 export type SizeKey = "wallpaper" | "story" | "post" | "square" | "desktop";
-export type StyleKey = "scrapbook" | "journal" | "collage" | "grid" | "magazine";
-export type BgKey = "newsprint" | "forest" | "night" | "cream" | "gold" | "blush" | "lilac";
+export type StyleKey = "aesthetic" | "journal" | "collage" | "grid" | "magazine";
+export type BgKey = "forest" | "newsprint" | "night" | "cream" | "gold" | "blush" | "lilac";
 export type MoonKey = "none" | "today" | "crescent" | "half" | "full";
 
 // safeTop / safeBottom are fractions of the height kept clear of photos and words
@@ -17,8 +17,8 @@ export const SIZES: Record<SizeKey, { label: string; hint: string; w: number; h:
 export const SIZE_KEYS = Object.keys(SIZES) as SizeKey[];
 
 export const STYLES: Record<StyleKey, { label: string; hint: string }> = {
-  scrapbook: { label: "Scrapbook", hint: "Layered, edge to edge" },
-  journal: { label: "Journal", hint: "Handwritten notes, stars" },
+  aesthetic: { label: "Aesthetic", hint: "Edge to edge, clean type" },
+  journal: { label: "Journal", hint: "Packed, with notes and stars" },
   collage: { label: "Polaroids", hint: "Tilted instant photos" },
   grid: { label: "Grid", hint: "Neat rows of photos" },
   magazine: { label: "Magazine", hint: "One big cover photo" },
@@ -33,8 +33,8 @@ export interface Bg {
   hand: string; // handwritten notes written straight on the background
 }
 export const BGS: Record<BgKey, Bg> = {
-  newsprint: { label: "Newsprint", swatch: "#9bb53a", fill: "#efe7d6", pattern: "news", text: "#111111", soft: "#5d554a", accent: "#9bb53a", onAccent: "#111111", hand: "#111111", line: "#111111", paper: "#fffdf7", shadow: "rgba(0,0,0,0.35)" },
   forest: { label: "Forest", swatch: "#3f5a41", fill: "#3f5a41", pattern: "none", text: "#efe08a", soft: "#cfd8c4", accent: "#e9d97c", onAccent: "#2c4430", hand: "#efe08a", line: "#1d2b1f", paper: "#fffdf7", shadow: "rgba(0,0,0,0.45)" },
+  newsprint: { label: "Newsprint", swatch: "#9bb53a", fill: "#efe7d6", pattern: "news", text: "#111111", soft: "#5d554a", accent: "#9bb53a", onAccent: "#111111", hand: "#111111", line: "#111111", paper: "#fffdf7", shadow: "rgba(0,0,0,0.35)" },
   night: { onAccent: "#15102e", hand: "#f3d28b",  label: "Deep night", swatch: "#241b4a", fill: "#15102e", fill2: "#3a2c75", pattern: "stars", text: "#fdf1f7", soft: "#cfc6ef", accent: "#f3d28b", line: "#f3d28b", paper: "#fffaf0", shadow: "rgba(0,0,0,0.45)" },
   cream: { onAccent: "#ffffff", hand: "#1c1714",  label: "Cream paper", swatch: "#fff6e3", fill: "#fff6e3", pattern: "dots", text: "#1c1714", soft: "#6b5e52", accent: "#d0287a", line: "#1c1714", paper: "#ffffff", shadow: "rgba(28,23,20,0.25)" },
   gold: { onAccent: "#ffffff", hand: "#111111",  label: "Sun gold", swatch: "#ffe27a", fill: "#ffe27a", fill2: "#ffd0a8", pattern: "dots", text: "#111111", soft: "#4a4036", accent: "#6d3fd8", line: "#111111", paper: "#ffffff", shadow: "rgba(17,17,17,0.3)" },
@@ -51,6 +51,22 @@ export const TILE_PALETTES: [string, string, string][] = [
   ["#c9f2dc", "#cfe6ff", "#111111"],
   ["#ffe0b5", "#ff6fb1", "#111111"],
   ["#f3d28b", "#fff6e3", "#1c1714"],
+];
+
+// Little paper notes that fill the gaps on a crowded Journal board (turned off with "Sparkles and paper notes").
+export const AFFIRMATIONS = [
+  "Just begin. Make it pretty later.",
+  "Slow mornings, big dreams",
+  "Say yes more",
+  "Plot twist: it all works out",
+  "Soft life era",
+  "Romanticise the little things",
+  "You are allowed to start again",
+  "Main character energy",
+  "Choose joy, daily",
+  "Rest is productive too",
+  "Bloom where you are",
+  "This is your year",
 ];
 
 export const WORD_IDEAS = ["Abundance", "Adventure", "Love", "Peace", "Confidence", "Healthy", "Home", "Freedom", "Joy", "Growth", "Travel", "Success"];
@@ -76,4 +92,13 @@ export const LIBRARY: LibPhoto[] = [
   { src: "/vision/health-2.jpg", theme: "Health", alt: "A colourful couscous salad", credit: "Andy Li", page: "https://commons.wikimedia.org/wiki/File:Tomato_%26_Couscous_Salad_-_The_Canopy_2025-08-03.jpg", w: 1100, h: 828 },
   { src: "/vision/glow-1.jpg", theme: "Glow up", alt: "Soft pink roses", credit: "Josh Felise", page: "https://stocksnap.io/photo/roses-flowers-ZNN96DDKLT", w: 1100, h: 733 },
   { src: "/vision/glow-2.jpg", theme: "Glow up", alt: "White roses on linen", credit: "fireskystudios.com", page: "https://stocksnap.io/photo/white-roses-N2I7V6UFUT", w: 1100, h: 777 },
+];
+
+// Extra photos used only on the sample board shown before someone adds their own.
+export const SAMPLE_PHOTOS = [
+  { src: "/vision/sample-1.jpg", alt: "Dumbbells, headphones and a water bottle on a gym bench", w: 736, h: 981 },
+  { src: "/vision/sample-2.jpg", alt: "Confetti falling over a concert crowd", w: 736, h: 981 },
+  { src: "/vision/sample-3.jpg", alt: "Carrying pink tulips and an iced coffee", w: 731, h: 914 },
+  { src: "/vision/sample-4.jpg", alt: "A suitcase packed with sandals, a passport and a film camera", w: 736, h: 981 },
+  { src: "/vision/sample-5.jpg", alt: "A hand with rings holding a fan of bank notes", w: 499, h: 850 },
 ];

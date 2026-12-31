@@ -1,7 +1,7 @@
 // The vision board: data, automatic layout and drawing. The same code draws the preview and every export
 // size, so the download always matches what was on screen.
-import { SIZES, BGS, TILE_PALETTES, type SizeKey, type StyleKey, type BgKey, type MoonKey } from "../../data/vision";
-import { DISPLAY, SANS, SITE, logo, sparkle, rounded, wrap, fitFont } from "../share";
+import { SIZES, BGS, TILE_PALETTES, AFFIRMATIONS, type SizeKey, type StyleKey, type BgKey, type MoonKey } from "../../data/vision";
+import { DISPLAY, SANS, sparkle, rounded, wrap, fitFont } from "../share";
 
 export interface Crop { x: number; y: number; zoom: number }
 export interface Item {
@@ -26,13 +26,13 @@ export interface Board {
   format: "png" | "jpg";
 }
 
-export const MAX_ITEMS = 12;
+export const MAX_ITEMS = 20;
 export const newCrop = (): Crop => ({ x: 0, y: 0, zoom: 1 });
 
 export const blankBoard = (): Board => ({
-  v: 1, items: [], style: "scrapbook", bg: "newsprint", size: "wallpaper", seed: 1,
-  title: "My 2027", word: "", mantra: "", glyph: "", moon: "none", moonAge: 0,
-  sparkles: true, captions: true, format: "png",
+  v: 1, items: [], style: "aesthetic", bg: "forest", size: "wallpaper", seed: 1,
+  title: "2027", word: "", mantra: "", glyph: "", moon: "none", moonAge: 0,
+  sparkles: true, captions: false, format: "png",
 });
 
 // Anything read back from storage is checked, so a damaged save can never break the page.
@@ -43,19 +43,19 @@ export const cleanBoard = (raw: unknown): Board => {
   const str = (v: unknown, max: number, d = "") => (typeof v === "string" ? v.slice(0, max) : d);
   const pick = <T extends string>(v: unknown, ok: readonly T[], d: T) => (ok.includes(v as T) ? (v as T) : d);
   // "mood" was a v1 style; boards saved with it open in Journal.
-  b.style = pick(r.style === "mood" ? "journal" : r.style, ["scrapbook", "journal", "collage", "grid", "magazine"], b.style);
+  b.style = pick(r.style === "mood" || r.style === "scrapbook" ? "journal" : r.style, ["aesthetic", "journal", "collage", "grid", "magazine"], b.style);
   b.bg = pick(r.bg, ["newsprint", "forest", "night", "cream", "gold", "blush", "lilac"], b.bg);
   b.size = pick(r.size, ["wallpaper", "story", "post", "square", "desktop"], b.size);
   b.moon = pick(r.moon, ["none", "today", "crescent", "half", "full"], b.moon);
   b.format = pick(r.format, ["png", "jpg"], b.format);
   b.seed = Number.isFinite(r.seed) ? r.seed : 1;
   b.moonAge = Number.isFinite(r.moonAge) ? r.moonAge : 0;
-  b.title = str(r.title, 40, b.title);
+  b.title = r.title === "My 2027" ? "2027" : str(r.title, 40, b.title); // the old default
   b.word = str(r.word, 24);
   b.mantra = str(r.mantra, 90);
   b.glyph = str(r.glyph, 3);
   b.sparkles = r.sparkles !== false;
-  b.captions = r.captions !== false;
+  b.captions = r.captions === true; // off unless switched on
   if (Array.isArray(r.items))
     b.items = r.items.slice(0, MAX_ITEMS).filter((i: any) => i && (i.kind === "photo" || i.kind === "tile") && typeof i.id === "string").map((i: any) => ({
       id: i.id, kind: i.kind, src: str(i.src, 200) || undefined, lib: !!i.lib,
@@ -79,9 +79,10 @@ export interface Slot {
   photo: Rect; // the picture inside it
   cap: Rect | null; // where the caption goes
   rot: number; z: number;
-  border?: number; // a white print border (scrapbook, journal)
+  border?: number; // a white print border (journal)
   tape?: boolean;
   capTop?: boolean; // caption above the photo rather than below
+  text?: Rect; // where a word card's words go, when the card runs behind the clock
 }
 export interface Layout {
   W: number; H: number; u: number; pad: number;
@@ -94,9 +95,10 @@ export interface Layout {
   empty: Rect;
   // The handmade styles: a title banner or oval, and paper notes for the word and the mantra.
   paper?: {
-    banner?: Rect & { rot: number };
     oval?: { cx: number; cy: number; rx: number; ry: number };
+    card?: Rect; // Aesthetic: the title card in the middle
     word?: { x: number; y: number; w: number; rot: number }; // top-left corner
+    scraps?: { x: number; y: number; w: number; h: number; rot: number; kind: number; text: string }[];
     mantra?: { x: number; y: number; w: number; rot: number }; // bottom-left corner
   };
 }
@@ -149,88 +151,124 @@ const cells = (items: Item[], idx: number[], r: Rect, gap: number, target: numbe
 
 const inset = (r: Rect, d: number): Rect => ({ x: r.x + d, y: r.y + d, w: r.w - d * 2, h: r.h - d * 2 });
 
-// Scrapbook and Journal: layouts in the spirit of a hand-glued vision board.
+// Journal: a layout in the spirit of a hand-glued vision board.
 const DEG = Math.PI / 180;
+// Aesthetic: photos tile the whole page with no gaps, around a cream title card.
+const aestheticLayout = (b: Board, items: Item[], W: number, H: number, u: number, landscape: boolean, safeTop: number, safeBottom: number, rand: () => number): Layout => {
+  const n = items.length, idx = [...Array(n).keys()];
+  const slots: Slot[] = [];
+  const paper: NonNullable<Layout["paper"]> = {};
+  const sr = rng(b.seed * 31 + 7);
+  const sides = n <= 3 ? 0 : n < 8 ? 2 : landscape || n >= 12 ? 4 : 2;
+  const cw = sides ? (landscape ? W * 0.26 : W * 0.44) : W, chh = landscape ? H * 0.4 : Math.min((H - safeTop - safeBottom) * 0.2, (sides ? cw : W * 0.44) * 1.05);
+  const card: Rect = { x: (W - cw) / 2, y: landscape ? (H - chh) / 2 : safeTop + (H - safeTop - safeBottom - chh) * 0.45, w: cw, h: chh };
+  const rest = n - sides, nTop = n === 1 ? 1 : Math.ceil(rest / 2), side = idx.slice(rest);
+  const groups: [number[], Rect][] = n === 1 ? [[idx, { x: 0, y: safeTop, w: W, h: H - safeTop - safeBottom }]] : [
+    [idx.slice(0, nTop), { x: 0, y: safeTop, w: W, h: card.y - safeTop }],
+    [idx.slice(nTop, rest), { x: 0, y: card.y + chh, w: W, h: H - safeBottom - card.y - chh }],
+    [side.slice(0, side.length / 2), { x: 0, y: card.y, w: card.x, h: chh }],
+    [side.slice(side.length / 2), { x: card.x + cw, y: card.y, w: W - card.x - cw, h: chh }],
+  ];
+  for (const [ids, r] of groups) {
+    if (!ids.length) continue;
+    cells(items, ids, r, 0, landscape ? 1.2 : 0.8, rand, true).forEach((c, k) => {
+      const i = ids[k];
+      const cap = b.captions && items[i].kind === "photo" && items[i].caption ? { x: c.x + 26 * u, y: c.y + c.h - 96 * u, w: c.w - 52 * u, h: 56 * u } : null;
+      // Photos lie out below the clock, then the edge rows stretch behind the clock and the swipe bar.
+      const top = c.y <= safeTop + 1 ? 0 : c.y, bot = c.y + c.h >= H - safeBottom - 1 ? H : c.y + c.h;
+      const r = { x: c.x, y: top, w: c.w, h: bot - top };
+      slots.push({ i, outer: r, photo: r, cap, rot: 0, z: k, text: c });
+    });
+  }
+  // With one photo the card floats over it, a little smaller.
+  paper.card = n === 1 ? { x: W * 0.22, y: card.y, w: W * 0.56, h: chh } : card;
+  const C = paper.card, hr = Math.min(C.w * (sides ? 0.3 : 0.18), 170 * u, chh * 0.55);
+  paper.word = { x: C.x - hr * 0.55, y: C.y + C.h - hr * 1.1, w: hr * 2, rot: -6 * DEG };
+  const mw = landscape ? W * 0.15 : W * 0.3;
+  paper.mantra = { x: Math.max(16 * u, C.x - mw * 0.3), y: C.y + 20 * u, w: mw, rot: 0 };
+  if (b.sparkles && n > 1) {
+    // A few short affirmations written over photos, like stickers on a phone collage.
+    const want = landscape ? 2 : 3, texts = [...AFFIRMATIONS].sort(() => sr() - 0.5);
+    const scraps: NonNullable<typeof paper.scraps> = [];
+    for (const s of [...slots].sort(() => sr() - 0.5)) {
+      if (scraps.length >= want) break;
+      const r = s.text || s.photo;
+      if (items[s.i].kind !== "photo" || s.cap || r.w < 240 * u || r.h < 200 * u) continue;
+      if (r.x < C.x + C.w && C.x < r.x + r.w && r.y < C.y + C.h + 40 * u && C.y - 40 * u < r.y + r.h) continue;
+      scraps.push({ x: r.x + 26 * u, y: r.y + r.h - 110 * u, w: r.w - 52 * u, h: 70 * u, rot: 0, kind: 9, text: texts[scraps.length] });
+    }
+    paper.scraps = scraps;
+  }
+  return { W, H, u, pad: 40 * u, safeTop, safeBottom, slots, head: { y: 0, size: 0, wordY: 0, width: W }, mantraY: 0, mantraSize: 0, badgeR: 40 * u, badgeY: 0, stickers: [], empty: { x: 40 * u, y: safeTop + 40 * u, w: W - 80 * u, h: H - safeTop - safeBottom - 80 * u }, paper };
+};
+
 const paperLayout = (b: Board, items: Item[], W: number, H: number, u: number, landscape: boolean, safeTop: number, safeBottom: number, rand: () => number): Layout => {
+  // Journal: photos packed tight and overlapping around a hand-drawn oval, notes written and stuck on top.
   const n = items.length, idx = [...Array(n).keys()];
   const slots: Slot[] = [];
   const caps = b.captions;
-  const pad = (landscape ? 70 : 44) * u;
+  const pad = (landscape ? 40 : 26) * u;
   const paper: NonNullable<Layout["paper"]> = {};
   const stickers: Layout["stickers"] = [];
   const sr = rng(b.seed * 31 + 7);
   const order = [...idx].sort(() => rand() - 0.5);
-  let area: Rect;
-
-  if (b.style === "scrapbook") {
-    // Photos cover the page edge to edge, overlapping a little, with the title banner across the middle.
-    area = { x: 0, y: safeTop, w: W, h: H - safeTop - safeBottom };
-    const bandH = Math.min(area.h * (landscape ? 0.2 : 0.125), W * 0.3);
-    const bandY = area.y + area.h * 0.48 - bandH / 2;
-    const half = Math.ceil(n / 2);
-    const groups: [number[], Rect, boolean][] = n === 1 ? [[idx, area, false]] : [
-      [idx.slice(0, half), { x: 0, y: area.y, w: W, h: bandY + bandH * 0.3 - area.y }, true],
-      [idx.slice(half), { x: 0, y: bandY + bandH * 0.7, w: W, h: area.y + area.h - bandY - bandH * 0.7 }, false],
-    ];
-    for (const [ids, r, upper] of groups) {
-      if (!ids.length) continue;
-      cells(items, ids, r, 0, landscape ? 1.3 : 0.9, rand, true).forEach((c, k) => {
-        const i = ids[k];
-        const e = Math.min(c.w, c.h) * 0.05;
-        const outer = { x: c.x - e, y: c.y - e, w: c.w + 2 * e, h: c.h + 2 * e };
-        const border = items[i].kind === "photo" && rand() < 0.3 ? 14 * u : 0;
-        const photo = inset(outer, border);
-        // Captions keep clear of the banner: on top for the upper photos, at the bottom for the lower ones.
-        const ch = 76 * u, m = 2 * e + 18 * u;
-        const cap = caps && items[i].kind === "photo" && items[i].caption
-          ? { x: photo.x + m, y: upper ? photo.y + m : photo.y + photo.h - ch - m, w: Math.min(photo.w - m * 2, 460 * u), h: ch } : null;
-        slots.push({ i, outer, photo, cap, capTop: upper, rot: rand() < 0.35 ? 0 : (rand() - 0.5) * 5 * DEG, z: order.indexOf(i), border, tape: rand() < 0.35 });
-      });
-    }
-    const bw = landscape ? W * 0.46 : W * 0.84;
-    paper.banner = { x: (W - bw) / 2, y: bandY, w: bw, h: bandH, rot: -0.8 * DEG };
-    const ww = landscape ? W * 0.24 : W * 0.5;
-    paper.word = { x: paper.banner.x + bw - ww + 10 * u, y: bandY + bandH + 26 * u, w: ww, rot: 1.2 * DEG };
-    const mw = landscape ? W * 0.28 : W * 0.52;
-    paper.mantra = { x: W / 2 - mw / 2 + W * 0.05, y: bandY - 30 * u, w: mw, rot: 0 };
-    if (b.sparkles) slots.forEach((s) => { if (sr() < 0.4) stickers.push({ x: s.outer.x + s.outer.w - 30 * u, y: s.outer.y + 34 * u, r: (16 + sr() * 14) * u, c: 0 }); });
-  } else {
-    // Journal: photos with small gaps around a hand-drawn oval, notes written on the page.
-    const g = 22 * u, brandH = 70 * u;
-    area = { x: pad, y: safeTop + pad * 0.7, w: W - pad * 2, h: H - safeTop - safeBottom - pad * 0.7 - brandH - pad * 0.3 };
-    const midH = area.h * (landscape ? 0.36 : 0.22);
-    const ovalW = area.w * (landscape ? 0.3 : 0.58);
-    const midY = area.y + (area.h - midH) * (n > 2 ? 0.5 : n === 2 ? 0.62 : 0.74);
-    const sides = n >= 5 ? (landscape && n >= 8 ? 4 : 2) : 0;
-    const rest = n - sides, nTop = Math.ceil(rest / 2);
-    const side = idx.slice(rest), sideW = (area.w - ovalW) / 2 - g;
-    const groups: [number[], Rect][] = [
-      [idx.slice(0, nTop), { x: area.x, y: area.y, w: area.w, h: midY - g - area.y }],
-      [idx.slice(nTop, rest), { x: area.x, y: midY + midH + g, w: area.w, h: area.y + area.h - midY - midH - g }],
-      [side.slice(0, side.length / 2), { x: area.x, y: midY, w: sideW, h: midH }],
-      [side.slice(side.length / 2), { x: area.x + area.w - sideW, y: midY, w: sideW, h: midH }],
-    ];
-    for (const [ids, r] of groups) {
-      if (!ids.length) continue;
-      cells(items, ids, r, g, 1, rand, true).forEach((c, k) => {
-        const i = ids[k], it = items[i];
-        const hasCap = caps && it.kind === "photo" && !!it.caption;
-        const ch = Math.min(56 * u, c.h * 0.24), capTop = (i + b.seed) % 2 === 0;
-        const body = hasCap ? { x: c.x, y: c.y + (capTop ? ch : 0), w: c.w, h: c.h - ch } : c;
-        const k2 = 0.93 + rand() * 0.07;
-        const outer = { x: body.x + (body.w * (1 - k2)) / 2, y: body.y + (body.h * (1 - k2)) / 2, w: body.w * k2, h: body.h * k2 };
-        const border = it.kind === "photo" && rand() < 0.2 ? 10 * u : 0;
-        slots.push({ i, outer, photo: inset(outer, border), rot: (rand() - 0.5) * 4 * DEG, z: order.indexOf(i), border, capTop,
-          cap: hasCap ? { x: c.x, y: capTop ? c.y : c.y + c.h - ch, w: c.w, h: ch } : null });
-      });
-    }
-    paper.oval = { cx: W / 2, cy: midY + midH / 2, rx: ovalW / 2, ry: midH / 2 };
-    const ww = area.w * (landscape ? 0.14 : 0.26);
-    paper.word = { x: area.x + area.w - ww * 0.8, y: area.y - 14 * u, w: ww, rot: 4 * DEG };
-    paper.mantra = { x: area.x + 14 * u, y: area.y + area.h + 16 * u, w: area.w * (landscape ? 0.26 : 0.46), rot: -2 * DEG };
-    if (b.sparkles) slots.forEach((s) => {
+  const g = 4 * u;
+  const area: Rect = { x: pad, y: safeTop + pad, w: W - pad * 2, h: H - safeTop - safeBottom - pad * 2 };
+  const midH = area.h * (landscape ? 0.34 : 0.2);
+  const ovalW = area.w * (landscape ? 0.3 : 0.56);
+  const midY = area.y + (area.h - midH) * (n > 2 ? 0.5 : n === 2 ? 0.62 : 0.74);
+  const sides = n >= 5 ? (n >= 12 || (landscape && n >= 8) ? 4 : 2) : 0;
+  const rest = n - sides, nTop = Math.ceil(rest / 2);
+  const side = idx.slice(rest), sideW = (area.w - ovalW) / 2 - g;
+  const groups: [number[], Rect][] = [
+    [idx.slice(0, nTop), { x: area.x, y: area.y, w: area.w, h: midY - g - area.y }],
+    [idx.slice(nTop, rest), { x: area.x, y: midY + midH + g, w: area.w, h: area.y + area.h - midY - midH - g }],
+    [side.slice(0, side.length / 2), { x: area.x, y: midY, w: sideW, h: midH }],
+    [side.slice(side.length / 2), { x: area.x + area.w - sideW, y: midY, w: sideW, h: midH }],
+  ];
+  for (const [ids, r] of groups) {
+    if (!ids.length) continue;
+    cells(items, ids, r, g, 1, rand, true).forEach((c, k) => {
+      const i = ids[k], it = items[i];
+      const hasCap = caps && it.kind === "photo" && !!it.caption;
+      const ch = Math.min(56 * u, c.h * 0.24), capTop = (i + b.seed) % 2 === 0;
+      const body = hasCap ? { x: c.x, y: c.y + (capTop ? ch : 0), w: c.w, h: c.h - ch } : c;
+      const k2 = 1.06 + rand() * 0.1; // bigger than the cell, so neighbours overlap
+      const outer = { x: body.x + (body.w * (1 - k2)) / 2, y: body.y + (body.h * (1 - k2)) / 2, w: body.w * k2, h: body.h * k2 };
+      const border = it.kind === "photo" && rand() < 0.2 ? 10 * u : 0;
+      slots.push({ i, outer, photo: inset(outer, border), rot: (rand() - 0.5) * 7 * DEG, z: order.indexOf(i), border, capTop,
+        cap: hasCap ? { x: c.x, y: capTop ? c.y : c.y + c.h - ch, w: c.w, h: ch } : null });
+    });
+  }
+  paper.oval = { cx: W / 2, cy: midY + midH / 2, rx: ovalW / 2, ry: midH / 2 };
+  const ww = area.w * (landscape ? 0.14 : 0.26);
+  paper.word = { x: area.x + area.w - ww * 0.85, y: area.y - 10 * u, w: ww, rot: 4 * DEG };
+  const mw = area.w * (landscape ? 0.26 : 0.46);
+  paper.mantra = { x: area.x + 10 * u, y: area.y + area.h, w: mw, rot: -2 * DEG };
+  if (b.sparkles && n) {
+    slots.forEach((s) => {
       if (sr() < 0.45) { const right = sr() < 0.5, low = sr() < 0.5; stickers.push({ x: right ? s.outer.x + s.outer.w : s.outer.x, y: low ? s.outer.y + s.outer.h : s.outer.y, r: (24 + sr() * 22) * u, c: 0 }); }
     });
+    // Little paper notes stuck where photos meet, kept off the oval, the word note and the mantra.
+    const want = landscape ? 3 : Math.max(2, Math.min(4, Math.round((area.h / area.w) * 1.6)));
+    const texts = [...AFFIRMATIONS].sort(() => sr() - 0.5), joints = [...slots].sort(() => sr() - 0.5);
+    const keepOff: Rect[] = [
+      { x: paper.oval.cx - paper.oval.rx - 30 * u, y: midY - 30 * u, w: ovalW + 60 * u, h: midH + 60 * u },
+      { x: paper.word.x - 20 * u, y: paper.word.y, w: ww + 40 * u, h: ww * 0.7 + 20 * u },
+      { x: paper.mantra.x, y: paper.mantra.y - 260 * u, w: mw + 30 * u, h: 270 * u },
+    ];
+    const hit = (x: number, y: number, w: number, h: number, o: Rect) => x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h;
+    const scraps: NonNullable<typeof paper.scraps> = [];
+    for (const s of joints) {
+      if (scraps.length >= want) break;
+      const kind = [0, 2, 3, 1][scraps.length % 4];
+      const w = area.w * (landscape ? 0.15 : 0.3) * (0.85 + sr() * 0.25), h = w * (kind === 2 ? 0.36 : 0.5);
+      const x = Math.max(area.x, Math.min(area.x + area.w - w, s.outer.x + s.outer.w - w * (0.4 + sr() * 0.3)));
+      const y = Math.max(area.y, Math.min(area.y + area.h - h, s.outer.y + s.outer.h - h * (0.3 + sr() * 0.4)));
+      if (keepOff.some((o) => hit(x, y, w, h, o)) || scraps.some((o) => hit(x - 10 * u, y - 10 * u, w + 20 * u, h + 20 * u, o))) continue;
+      scraps.push({ x, y, w, h, rot: (sr() - 0.5) * 8 * DEG, kind, text: texts[scraps.length] });
+    }
+    paper.scraps = scraps;
   }
   return { W, H, u, pad, safeTop, safeBottom, slots, head: { y: 0, size: 0, wordY: 0, width: W }, mantraY: 0, mantraSize: 0, badgeR: 46 * u, badgeY: 0, stickers, empty: area, paper };
 };
@@ -243,7 +281,8 @@ export const layout = (b: Board, sizeKey: SizeKey = b.size, items = b.items): La
   const safeTop = H * S.safeTop, safeBottom = H * S.safeBottom;
   const top = safeTop + pad, bottom = H - safeBottom - pad;
   const mag = b.style === "magazine";
-  if (b.style === "scrapbook" || b.style === "journal") return paperLayout(b, items, W, H, u, landscape, safeTop, safeBottom, rand);
+  if (b.style === "aesthetic") return aestheticLayout(b, items, W, H, u, landscape, safeTop, safeBottom, rand);
+  if (b.style === "journal") return paperLayout(b, items, W, H, u, landscape, safeTop, safeBottom, rand);
 
   const titleSize = b.title ? (mag ? 150 : 110) * u : 0;
   const wordH = b.word ? 58 * u : 0;
@@ -416,7 +455,7 @@ const drawBg = (ctx: CanvasRenderingContext2D, b: Board, W: number, H: number, u
 
 export interface DrawOpts { size?: SizeKey; guides?: boolean; selected?: number; items?: Item[]; drag?: { from: number; to: number } | null }
 
-// ---------- Handmade styles (Scrapbook, Journal) ----------
+// ---------- Handmade style (Journal) ----------
 export const HAND = `"Caveat", "Bradley Hand", "Segoe Print", cursive`;
 export const TYPE = `"Special Elite", "American Typewriter", "Courier New", monospace`;
 let fontsReady: Promise<void> | null = null;
@@ -534,8 +573,102 @@ const badge = (ctx: CanvasRenderingContext2D, b: Board, x: number, y: number, r:
   ctx.restore(); ctx.textBaseline = "alphabetic";
 };
 
+// Aesthetic word tiles: typographic cards in quiet colours.
+const drawTypeCard = (ctx: CanvasRenderingContext2D, text: string, r: Rect, kind: number, u: number, area: Rect = r) => {
+  const looks: [string, string, (px: number) => string, boolean, number][] = [
+    ["#f3eee6", "#151515", (px) => `500 ${px}px ${SANS}`, true, 1.02],
+    ["#ecd9d2", "#4a3a35", (px) => `400 ${px}px ${DISPLAY}`, false, 1.2],
+    ["#3d4a33", "#f3eee6", (px) => `italic 500 ${px}px ${DISPLAY}`, false, 1.15],
+    ["#8e1b2c", "#f6efe4", (px) => `italic 500 ${px}px ${DISPLAY}`, false, 1.15],
+  ];
+  const [fill, ink, font, caps, lh] = looks[kind % 4];
+  ctx.fillStyle = fill; ctx.fillRect(r.x, r.y, r.w, r.h);
+  r = area;
+  const t = fitLines(ctx, caps ? text.toUpperCase() : text, font, r.w * 0.8, r.h * 0.7, Math.min(r.w, r.h) * (caps ? 0.2 : 0.16), lh, 4, 14 * u);
+  ctx.fillStyle = ink; ctx.textAlign = caps ? "left" : "center"; ctx.textBaseline = "middle";
+  linesAt(ctx, t.lines, caps ? r.x + r.w * 0.1 : r.x + r.w / 2, r.y + r.h / 2, t.px, lh);
+  ctx.textBaseline = "alphabetic";
+};
+
+const heartPath = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number) => {
+  const h = w * 0.9;
+  ctx.beginPath();
+  ctx.moveTo(x + w / 2, y + h);
+  ctx.bezierCurveTo(x - w * 0.1, y + h * 0.55, x - w * 0.02, y - h * 0.02, x + w * 0.27, y + h * 0.02);
+  ctx.bezierCurveTo(x + w * 0.42, y + h * 0.04, x + w / 2, y + h * 0.16, x + w / 2, y + h * 0.22);
+  ctx.bezierCurveTo(x + w / 2, y + h * 0.16, x + w * 0.58, y + h * 0.04, x + w * 0.73, y + h * 0.02);
+  ctx.bezierCurveTo(x + w * 1.02, y - h * 0.02, x + w * 1.1, y + h * 0.55, x + w / 2, y + h);
+  ctx.closePath();
+};
+
+const drawAesthetic = (ctx: CanvasRenderingContext2D, b: Board, L: Layout, items: Item[], pics: Map<string, Pic>, o: DrawOpts) => {
+  const { W, H, u } = L, P = L.paper!;
+  ctx.fillStyle = "#f3eee6"; ctx.fillRect(0, 0, W, H);
+  for (const s of L.slots) {
+    const it = items[s.i], r = s.photo;
+    ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+    const pic = it.src ? pics.get(it.src) : undefined;
+    if (it.kind === "tile") drawTypeCard(ctx, it.text || "Dream", r, it.palette || 0, u, s.text);
+    else if (pic) drawCover(ctx, pic, r, it.crop);
+    ctx.restore();
+    if (o.selected === s.i || o.drag?.to === s.i) {
+      ctx.strokeStyle = o.drag?.to === s.i ? "#6d3fd8" : "#ff6fb1"; ctx.lineWidth = 10 * u; ctx.setLineDash(o.drag?.to === s.i ? [18 * u, 12 * u] : []);
+      ctx.strokeRect(r.x + 5 * u, r.y + 5 * u, r.w - 10 * u, r.h - 10 * u); ctx.setLineDash([]);
+    }
+  }
+  // White words over photos: captions and the little affirmations.
+  const overlay = (text: string, r: Rect) => {
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.55)"; ctx.shadowBlur = 12 * u; ctx.fillStyle = "#ffffff"; ctx.textAlign = "left";
+    const t = fitLines(ctx, text, (px) => `700 ${px}px ${SANS}`, r.w, r.h * 1.6, 40 * u, 1.1, 2, 18 * u);
+    t.lines.forEach((l, k) => ctx.fillText(l, r.x, r.y + r.h - (t.lines.length - 1 - k) * t.px * 1.1));
+    ctx.restore();
+  };
+  for (const s of L.slots) if (s.cap && items[s.i].caption) overlay(items[s.i].caption, s.cap);
+  for (const sc of P.scraps || []) overlay(sc.text, sc);
+
+  // The title card
+  const C = P.card!;
+  ctx.save(); if (L.slots.length === 1) { ctx.shadowColor = "rgba(0,0,0,0.35)"; ctx.shadowBlur = 30 * u; }
+  ctx.fillStyle = "#f6f1e8"; ctx.fillRect(C.x, C.y, C.w, C.h); ctx.restore();
+  const g = ctx.createRadialGradient(C.x + C.w / 2, C.y + C.h / 2, 0, C.x + C.w / 2, C.y + C.h / 2, Math.max(C.w, C.h) * 0.7);
+  g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(160,130,100,0.16)");
+  ctx.fillStyle = g; ctx.fillRect(C.x, C.y, C.w, C.h);
+  ctx.fillStyle = "#8e1b2c"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const t = fitLines(ctx, b.title || "2027", (px) => `italic 500 ${px}px ${DISPLAY}`, Math.min(C.w, W * 0.6) * 0.84, C.h * 0.7, C.h * 0.42, 1.0, 2);
+  linesAt(ctx, t.lines, C.x + C.w / 2, C.y + C.h / 2, t.px, 1.0);
+  ctx.textBaseline = "alphabetic";
+  if (b.glyph) badge(ctx, b, C.x + C.w - L.badgeR - 18 * u, C.y + L.badgeR + 18 * u, L.badgeR, u, "glyph");
+  if (b.moon !== "none") badge(ctx, b, C.x + C.w - L.badgeR - 18 * u, C.y + C.h - L.badgeR - 18 * u, L.badgeR, u, "moon");
+
+  // Word of the year on a red heart sticker
+  if (b.word && P.word) {
+    const w = P.word, hx = w.x + w.w / 2, hy = w.y + w.w * 0.45;
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(w.rot); ctx.translate(-hx, -hy);
+    const hg = ctx.createRadialGradient(hx - w.w * 0.15, hy - w.w * 0.2, w.w * 0.05, hx, hy, w.w * 0.6);
+    hg.addColorStop(0, "#ef7a86"); hg.addColorStop(1, "#b3122e");
+    ctx.shadowColor = "rgba(0,0,0,0.3)"; ctx.shadowBlur = 16 * u; ctx.shadowOffsetY = 5 * u;
+    heartPath(ctx, w.x, w.y, w.w); ctx.fillStyle = hg; ctx.fill(); noShadow(ctx);
+    ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
+    fitFont(ctx, "my word for 2027", w.w * 0.52, "500", w.w * 0.075, SANS, 10 * u); ctx.fillText("my word for 2027", hx, w.y + w.w * 0.36);
+    fitFont(ctx, b.word, w.w * 0.56, "700", w.w * 0.15, SANS, 12 * u); ctx.fillText(b.word, hx, w.y + w.w * 0.52);
+    ctx.restore();
+  }
+
+  // Mantra on a small cream label in red type
+  if (b.mantra && P.mantra) {
+    const m = P.mantra;
+    const t = fitLines(ctx, b.mantra, (px) => `700 ${px}px ${SANS}`, m.w - 36 * u, 9999, 30 * u, 1.1, 5, 14 * u);
+    const h = t.lines.length * t.px * 1.1 + 34 * u;
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.25)"; ctx.shadowBlur = 12 * u; ctx.shadowOffsetY = 4 * u;
+    ctx.fillStyle = "#f7efe0"; ctx.fillRect(m.x, m.y, m.w, h); ctx.restore();
+    ctx.fillStyle = "#b3122e"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    linesAt(ctx, t.lines, m.x + 18 * u, m.y + h / 2, t.px, 1.1); ctx.textBaseline = "alphabetic";
+  }
+  finish(ctx, b, L, items, o);
+};
+
 const drawPaper = (ctx: CanvasRenderingContext2D, b: Board, L: Layout, items: Item[], pics: Map<string, Pic>, o: DrawOpts) => {
-  const { W, H, u } = L, P = L.paper!, bg = BGS[b.bg], scrap = b.style === "scrapbook";
+  const { W, H, u } = L, P = L.paper!, bg = BGS[b.bg];
   const rand = rng(b.seed * 131 + 3);
   drawBg(ctx, b, W, H, u);
 
@@ -545,7 +678,7 @@ const drawPaper = (ctx: CanvasRenderingContext2D, b: Board, L: Layout, items: It
     const it = items[s.i];
     const cx = s.outer.x + s.outer.w / 2, cy = s.outer.y + s.outer.h / 2;
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(s.rot); ctx.translate(-cx, -cy);
-    shadow(ctx, u, scrap ? 22 : 14, scrap ? 6 : 5, scrap ? 0.38 : 0.32);
+    shadow(ctx, u, 14, 5, 0.32);
     ctx.fillStyle = s.border ? "#fffdf7" : "#d9d3c7"; ctx.fillRect(s.outer.x, s.outer.y, s.outer.w, s.outer.h);
     noShadow(ctx);
     ctx.save(); ctx.beginPath(); ctx.rect(s.photo.x, s.photo.y, s.photo.w, s.photo.h); ctx.clip();
@@ -559,18 +692,7 @@ const drawPaper = (ctx: CanvasRenderingContext2D, b: Board, L: Layout, items: It
     if (cap && s.cap) later.push(() => {
       const c = s.cap!;
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(s.rot); ctx.translate(-cx, -cy);
-      if (scrap) {
-        // A scrap of paper with the caption handwritten on it, taped down.
-        // Long captions on narrow photos wrap onto two lines instead of shrinking away.
-        const t = fitLines(ctx, cap, (px) => `700 ${px}px ${HAND}`, Math.max(c.w, 200 * u) - 44 * u, 100 * u, 50 * u, 1.0, 2, 28 * u);
-        const tw = Math.min(Math.max(c.w, 200 * u), Math.max(...t.lines.map((l) => ctx.measureText(l).width)) + 44 * u);
-        const h = Math.max(c.h, t.lines.length * t.px + 30 * u), r = { x: c.x, y: s.capTop ? c.y : c.y + c.h - h, w: tw, h };
-        ctx.save(); const rx = r.x + tw / 2, ry = r.y + h / 2; ctx.translate(rx, ry); ctx.rotate((rand() - 0.5) * 6 * DEG); ctx.translate(-rx, -ry);
-        shadow(ctx, u, 10, 3, 0.3); torn(ctx, r, u, s.i * 17 + b.seed); ctx.fillStyle = "#fffdf7"; ctx.fill(); noShadow(ctx);
-        ctx.fillStyle = "#161616"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; linesAt(ctx, t.lines, r.x + 22 * u, ry + 2 * u, t.px, 1.0); ctx.textBaseline = "alphabetic";
-        tape(ctx, r.x + 18 * u, r.y + 2 * u, 70 * u, -0.6, u);
-        ctx.restore();
-      } else {
+      {
         // Written straight on the page, with a little arrow pointing at the photo.
         const maxW = Math.max(c.w * 0.78, 230 * u);
         const t = fitLines(ctx, cap, (px) => `700 ${px}px ${HAND}`, maxW, c.h * 1.5, Math.min(c.h * 0.95, 52 * u), 0.92, 2, 24 * u);
@@ -598,24 +720,21 @@ const drawPaper = (ctx: CanvasRenderingContext2D, b: Board, L: Layout, items: It
   later.forEach((f) => f());
 
   for (const st of L.stickers) {
-    if (scrap) sparkle(ctx, st.x, st.y, st.r, "#fffdf7", "rgba(0,0,0,0.25)");
-    else star5(ctx, st.x, st.y, st.r, bg.accent, (st.x % 7) * 0.05);
+    star5(ctx, st.x, st.y, st.r, bg.accent, (st.x % 7) * 0.05);
   }
 
-  // The centre piece: a banner (Scrapbook) or a hand-drawn oval (Journal) with the title.
-  const title = b.title || "2027";
-  if (P.banner) {
-    const r = P.banner, bx = r.x + r.w / 2, by = r.y + r.h / 2;
-    ctx.save(); ctx.translate(bx, by); ctx.rotate(r.rot); ctx.translate(-bx, -by);
-    shadow(ctx, u, 24, 8, 0.4); ctx.fillStyle = bg.accent; ctx.fillRect(r.x, r.y, r.w, r.h); noShadow(ctx);
-    ctx.fillStyle = bg.onAccent; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    const t = fitLines(ctx, title, (px) => `500 ${px}px ${DISPLAY}`, r.w * 0.86, r.h * 0.84, r.h * 0.72, 1.0, 2);
-    linesAt(ctx, t.lines, bx, by + t.px * 0.04, t.px, 1.0);
-    ctx.textBaseline = "alphabetic";
-    if (b.glyph) badge(ctx, b, r.x + 8 * u, r.y + 8 * u, L.badgeR, u, "glyph");
-    if (b.moon !== "none") badge(ctx, b, r.x + r.w - 8 * u, r.y + r.h - 8 * u, L.badgeR, u, "moon");
+  for (const sc of P.scraps || []) {
+    const r = { x: sc.x, y: sc.y, w: sc.w, h: sc.h }, mx = r.x + r.w / 2, my = r.y + r.h / 2;
+    ctx.save(); ctx.translate(mx, my); ctx.rotate(sc.rot); ctx.translate(-mx, -my);
+    shadow(ctx, u, 14, 4, 0.35); ctx.fillStyle = "#fbfaf6"; ctx.fillRect(r.x, r.y, r.w, r.h); noShadow(ctx);
+    ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip(); drawNote(ctx, sc.text, r, sc.kind, u); ctx.restore();
+    if (sc.kind !== 2) tape(ctx, mx, r.y + 2 * u, Math.min(120 * u, r.w * 0.4), (sc.x % 5 - 2) * 0.06, u);
     ctx.restore();
-  } else if (P.oval) {
+  }
+
+  // The centre piece: a hand-drawn oval with the title.
+  const title = b.title || "2027";
+  if (P.oval) {
     const ov = P.oval;
     ctx.save(); shadow(ctx, u, 14, 4, 0.3); ovalPath(ctx, ov, b.seed + 9); ctx.fillStyle = bg.accent; ctx.fill(); noShadow(ctx);
     ctx.fillStyle = bg.onAccent; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -632,18 +751,11 @@ const drawPaper = (ctx: CanvasRenderingContext2D, b: Board, L: Layout, items: It
 
   // Word of the year on a paper label
   if (b.word && P.word) {
-    const w = P.word, h = scrap ? Math.max(110 * u, w.w * 0.22) : w.w * 0.62;
+    const w = P.word, h = w.w * 0.62;
     const r = { x: w.x, y: w.y, w: w.w, h };
     ctx.save(); ctx.translate(r.x + r.w / 2, r.y + h / 2); ctx.rotate(w.rot); ctx.translate(-(r.x + r.w / 2), -(r.y + h / 2));
     shadow(ctx, u, 16, 5, 0.35);
-    if (scrap) {
-      const g = ctx.createLinearGradient(r.x, 0, r.x + r.w, 0); g.addColorStop(0, "#fffaf0"); g.addColorStop(0.7, "#fbeedb"); g.addColorStop(1, "#f0c98f");
-      ctx.fillStyle = g; ctx.fillRect(r.x, r.y, r.w, h); noShadow(ctx);
-      ctx.fillStyle = "#5d554a"; ctx.textAlign = "left"; fitFont(ctx, "word of the year", r.w * 0.5, "400", 22 * u, TYPE, 12 * u);
-      ctx.fillText("word of the year", r.x + 26 * u, r.y + h * 0.34);
-      ctx.fillStyle = "#151515"; fitFont(ctx, b.word.toLowerCase(), r.w - 52 * u, "italic 500", h * 0.48, DISPLAY, 16 * u);
-      ctx.fillText(b.word.toLowerCase(), r.x + 26 * u, r.y + h * 0.8);
-    } else {
+    {
       torn(ctx, r, u, b.seed + 41); ctx.fillStyle = "#f1dc63"; ctx.fill(); noShadow(ctx);
       ctx.fillStyle = "#151515"; ctx.textAlign = "left";
       fitFont(ctx, "my 2027 word:", r.w * 0.8, "700", h * 0.2, HAND, 14 * u); ctx.fillText("my 2027 word:", r.x + r.w * 0.1, r.y + h * 0.3);
@@ -653,49 +765,26 @@ const drawPaper = (ctx: CanvasRenderingContext2D, b: Board, L: Layout, items: It
     ctx.restore();
   }
 
-  // Mantra: a typed ticket (Scrapbook) or a handwritten card (Journal)
+  // Mantra: a handwritten card
   if (b.mantra && P.mantra) {
-    const m = P.mantra, stub = scrap ? Math.min(m.w * 0.14, 64 * u) : 0, padX = 26 * u;
-    const font = scrap ? (px: number) => `${px}px ${TYPE}` : (px: number) => `600 ${px}px ${HAND}`;
-    const lh = scrap ? 1.3 : 1.05;
-    const t = fitLines(ctx, b.mantra, font, m.w - stub - padX * 2, 9999, (scrap ? 32 : 50) * u, lh, 4, 16 * u);
+    const m = P.mantra, padX = 26 * u;
+    const lh = 1.05;
+    const t = fitLines(ctx, b.mantra, (px) => `600 ${px}px ${HAND}`, m.w - padX * 2, 9999, 50 * u, lh, 4, 16 * u);
     const h = t.lines.length * t.px * lh + 48 * u, r = { x: m.x, y: m.y - h, w: m.w, h };
     ctx.save(); ctx.translate(r.x + r.w / 2, r.y + h / 2); ctx.rotate(m.rot); ctx.translate(-(r.x + r.w / 2), -(r.y + h / 2));
     shadow(ctx, u, 16, 5, 0.35); ctx.fillStyle = "#fbfaf6"; ctx.fillRect(r.x, r.y, r.w, h); noShadow(ctx);
-    if (scrap) {
-      ctx.strokeStyle = "#555"; ctx.lineWidth = 2 * u; ctx.strokeRect(r.x + 8 * u, r.y + 8 * u, r.w - 16 * u, h - 16 * u);
-      ctx.beginPath(); ctx.moveTo(r.x + stub, r.y + 8 * u); ctx.lineTo(r.x + stub, r.y + h - 8 * u); ctx.stroke();
-      ctx.save(); ctx.translate(r.x + stub / 2 + 4 * u, r.y + h / 2); ctx.rotate(-Math.PI / 2); ctx.fillStyle = "#222"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      fitFont(ctx, "2027", h - 30 * u, "400", stub * 0.48, TYPE, 10 * u); ctx.fillText("2027", 0, 0); ctx.restore();
-    } else tape(ctx, r.x + r.w / 2, r.y + 2 * u, 110 * u, 0.08, u);
-    ctx.fillStyle = scrap ? "#1e1e1e" : "#c0392b"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
-    linesAt(ctx, t.lines, r.x + stub + padX, r.y + h / 2, t.px, lh);
+    tape(ctx, r.x + r.w / 2, r.y + 2 * u, 110 * u, 0.08, u);
+    ctx.fillStyle = "#c0392b"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    linesAt(ctx, t.lines, r.x + padX, r.y + h / 2, t.px, lh);
     ctx.textBaseline = "alphabetic"; ctx.restore();
   }
 
-  finish(ctx, b, L, items, o, true);
+  finish(ctx, b, L, items, o);
 };
 
-const finish = (ctx: CanvasRenderingContext2D, b: Board, L: Layout, items: Item[], o: DrawOpts, label: boolean) => {
+const finish = (ctx: CanvasRenderingContext2D, b: Board, L: Layout, items: Item[], o: DrawOpts) => {
   const { W, H, u } = L;
   const bg = BGS[b.bg];
-  // Branding: small, bottom right, always inside the safe area.
-  const bx = W - L.pad, byy = H - L.safeBottom - L.pad * 0.55;
-  ctx.font = `700 ${26 * u}px ${DISPLAY}`;
-  const nw = Math.max(ctx.measureText("Cosmic Corner").width, (ctx.font = `600 ${17 * u}px ${SANS}`, ctx.measureText(SITE).width));
-  if (label) {
-    // On busy full-bleed boards the brand sits on a small paper label so it always reads.
-    ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.3)"; ctx.shadowBlur = 14 * u; ctx.shadowOffsetY = 4 * u;
-    rounded(ctx, bx - nw - 64 * u, byy - 60 * u, nw + 82 * u, 80 * u, 10 * u); ctx.fillStyle = "#fffdf7"; ctx.fill(); ctx.restore();
-  }
-  const ink = label ? "#111111" : bg.text, soft = label ? "#5d554a" : bg.soft, line = label ? "#111111" : bg.line;
-  ctx.textAlign = "right";
-  ctx.font = `600 ${17 * u}px ${SANS}`; ctx.fillStyle = soft;
-  ctx.fillText(SITE, bx, byy);
-  ctx.font = `700 ${26 * u}px ${DISPLAY}`; ctx.fillStyle = ink;
-  ctx.fillText("Cosmic Corner", bx, byy - 24 * u);
-  logo(ctx, bx - nw - 46 * u, byy - 46 * u, 40 * u, line);
-
   // Empty board
   if (!items.length) {
     const r = L.empty;
@@ -724,6 +813,7 @@ export const drawBoard = (ctx: CanvasRenderingContext2D, b: Board, pics: Map<str
   const { W, H, u } = L;
   const bg = BGS[b.bg];
   const mag = b.style === "magazine";
+  if (L.paper?.card) { drawAesthetic(ctx, b, L, items, pics, o); return L; }
   if (L.paper) { drawPaper(ctx, b, L, items, pics, o); return L; }
 
   drawBg(ctx, b, W, H, u);
@@ -824,7 +914,7 @@ export const drawBoard = (ctx: CanvasRenderingContext2D, b: Board, pics: Map<str
     lines.forEach((l, k) => ctx.fillText(l, W / 2, L.mantraY + k * L.mantraSize * 1.2));
   }
 
-  finish(ctx, b, L, items, o, false);
+  finish(ctx, b, L, items, o);
   return L;
 };
 

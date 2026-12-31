@@ -19,7 +19,7 @@ const jsonLd = {
 
 <Layout
   title="2027 vision board maker: phone wallpaper, story and more"
-  description="Create your 2027 vision board from your own photos. Auto collage in four styles, your word of the year and mantra, and one-tap phone wallpaper, story, post and desktop sizes. Photos never leave your device."
+  description="Create your 2027 vision board from your own photos. Scrapbook, journal, polaroid, grid and magazine styles, your word of the year and mantra, and one-tap phone wallpaper, story, post and desktop sizes. Photos never leave your device."
   image="/og/2027-vision.png"
   imageAlt="Create your 2027 vision board"
   imageWide
@@ -251,7 +251,7 @@ const jsonLd = {
 </style>
 
 <script>
-  import { drawBoard, exportBoard, hitSlot, panScale, cleanBoard, blankBoard, newCrop, MAX_ITEMS, type Board, type Item, type Pic, type Layout } from "../../lib/vision/board";
+  import { drawBoard, exportBoard, hitSlot, panScale, cleanBoard, blankBoard, newCrop, loadPaperFonts, MAX_ITEMS, type Board, type Item, type Pic, type Layout } from "../../lib/vision/board";
   import { putPhoto, getPhoto, deletePhoto, photoIds, saveBoard, loadBoard, wipe, available } from "../../lib/vision/store";
   import { importPhoto, loadBitmap, ImportError } from "../../lib/vision/images";
   import { SIZES, LIBRARY, TILE_PALETTES, type SizeKey, type StyleKey, type BgKey, type MoonKey } from "../../data/vision";
@@ -381,6 +381,8 @@ const jsonLd = {
     $<HTMLAnchorElement>("vb-wa").href = whatsappHref("I made my 2027 vision board on Cosmic Corner. Make yours, the photos stay on your phone:", PAGE_URL);
   };
 
+  // Handwriting and typewriter fonts arrive a moment after the page; redraw once they do.
+  loadPaperFonts().then(() => render());
   const paintAll = () => { if (selected !== null && selected >= board.items.length) selected = null; renderList(); renderSel(); renderControls(); render(); };
 
   // ---------- Adding photos ----------

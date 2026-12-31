@@ -385,4 +385,4 @@ h3 {
 .story-theme span { width: 1.1rem; height: 1.1rem; border-radius: 999px; border: 2px solid #111; }
 .story-theme[aria-pressed="true"] { background: #111; color: #fff; box-shadow: 3px 3px 0 #ff6fb1; }
 .story-theme[aria-pressed="true"] span { border-color: #fff; }
-.story-theme:focus-visible, .bingo-cell:focus-visible, .bingo-chip:focus-visible { outline: 3px solid #ff6fb1; outline-offset: 2px; }
+.story-theme:focus-visible { outline: 3px solid #ff6fb1; outline-offset: 2px; }

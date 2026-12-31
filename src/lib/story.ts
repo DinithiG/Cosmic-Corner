@@ -9,7 +9,7 @@ interface Theme {
   label: string; swatch: string;
   bg: string; glowA: string; glowB: string; dots: string; stars: boolean;
   card: string; line: string; shadow: string; text: string; soft: string; accent: string;
-  tab: string; tabText: string; chip: string; chipDone: string; heroFill: string; heroInk: string; starOn: string;
+  tab: string; tabText: string; chip: string; heroFill: string; heroInk: string; starOn: string;
   foot: string; footSoft: string; sparkles: [string, string, string];
 }
 
@@ -18,21 +18,21 @@ export const THEMES: Record<ThemeKey, Theme> = {
     label: "Blush", swatch: "#ffd3e8",
     bg: "#fdf1f7", glowA: "rgba(226,216,255,0.9)", glowB: "rgba(255,226,122,0.55)", dots: "rgba(17,17,17,0.07)", stars: false,
     card: "#ffffff", line: "#111111", shadow: "#111111", text: "#111111", soft: "#5a5570", accent: "#d0287a",
-    tab: "#ffe27a", tabText: "#111111", chip: "#fdf1f7", chipDone: "#ffd3e8", heroFill: "#241b4a", heroInk: "#f3d28b", starOn: "#ff6fb1",
+    tab: "#ffe27a", tabText: "#111111", chip: "#fdf1f7", heroFill: "#241b4a", heroInk: "#f3d28b", starOn: "#ff6fb1",
     foot: "#111111", footSoft: "#5a5570", sparkles: ["#ff6fb1", "#ffd970", "#a78bfa"],
   },
   midnight: {
     label: "Midnight", swatch: "#241b4a",
     bg: "#15102e", glowA: "rgba(109,63,216,0.6)", glowB: "rgba(255,111,177,0.3)", dots: "rgba(243,210,139,0.55)", stars: true,
     card: "#241b4a", line: "#f3d28b", shadow: "#ff6fb1", text: "#fdf1f7", soft: "#cfc6ef", accent: "#f3d28b",
-    tab: "#ff6fb1", tabText: "#111111", chip: "#3a2c75", chipDone: "#6d3fd8", heroFill: "#15102e", heroInk: "#f3d28b", starOn: "#f3d28b",
+    tab: "#ff6fb1", tabText: "#111111", chip: "#3a2c75", heroFill: "#15102e", heroInk: "#f3d28b", starOn: "#f3d28b",
     foot: "#fdf1f7", footSoft: "#cfc6ef", sparkles: ["#f3d28b", "#ff6fb1", "#a78bfa"],
   },
   sunshine: {
     label: "Sunshine", swatch: "#ffe27a",
     bg: "#ffe27a", glowA: "rgba(255,111,177,0.35)", glowB: "rgba(255,255,255,0.65)", dots: "rgba(17,17,17,0.09)", stars: false,
     card: "#ffffff", line: "#111111", shadow: "#111111", text: "#111111", soft: "#5a5570", accent: "#6d3fd8",
-    tab: "#c9f2dc", tabText: "#111111", chip: "#fff6d6", chipDone: "#c9f2dc", heroFill: "#6d3fd8", heroInk: "#ffe27a", starOn: "#ff6fb1",
+    tab: "#c9f2dc", tabText: "#111111", chip: "#fff6d6", heroFill: "#6d3fd8", heroInk: "#ffe27a", starOn: "#ff6fb1",
     foot: "#111111", footSoft: "#3a3550", sparkles: ["#ff6fb1", "#ffffff", "#6d3fd8"],
   },
 };
@@ -47,9 +47,7 @@ export type Block =
   | { t: "stars"; items: { label: string; n: number }[] }
   | { t: "facts"; items: { label: string; value: string; swatch?: string }[] }
   | { t: "quote"; label: string; text: string }
-  | { t: "score"; pct: number; label: string }
-  | { t: "progress"; done: number; total: number }
-  | { t: "bingo"; goals: string[]; done: boolean[]; n: number };
+  | { t: "score"; pct: number; label: string };
 
 export interface Story { kicker: string; blocks: Block[]; filename: string; alt: string }
 
@@ -66,16 +64,6 @@ const star = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number) =>
     ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
   }
   ctx.closePath();
-};
-
-const tick = (ctx: CanvasRenderingContext2D, x: number, y: number, s: number, colour: string) => {
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(x - s * 0.45, y);
-  ctx.lineTo(x - s * 0.12, y + s * 0.32);
-  ctx.lineTo(x + s * 0.5, y - s * 0.38);
-  ctx.lineWidth = s * 0.16; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = colour; ctx.stroke();
-  ctx.restore();
 };
 
 // Background, card, tab and footer. Returns the space inside the card for the content.
@@ -274,40 +262,6 @@ const drawBlocks = async (ctx: CanvasRenderingContext2D, blocks: Block[], th: Th
         ctx.fillStyle = th.text; ctx.font = `700 40px ${SANS}`;
         ctx.fillText(b.label, W / 2, y + 190);
         y += 200;
-        break;
-      }
-      case "progress": {
-        const pct = b.total ? Math.round((b.done / b.total) * 100) : 0;
-        ctx.fillStyle = th.text; ctx.font = `800 34px ${SANS}`;
-        ctx.fillText(`${b.done} of ${b.total} done · ${pct}%`, W / 2, y + 34);
-        rounded(ctx, LEFT, y + 56, IN, 32, 16); ctx.fillStyle = th.chip; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = th.line; ctx.stroke();
-        if (pct) { rounded(ctx, LEFT, y + 56, Math.max(32, (IN * pct) / 100), 32, 16); ctx.fillStyle = th.starOn; ctx.fill(); ctx.stroke(); }
-        y += 88;
-        break;
-      }
-      case "bingo": {
-        const g = 16, cell = (IN - g * (b.n - 1)) / b.n;
-        const fs = b.n === 3 ? 38 : 30;
-        for (let i = 0; i < b.n * b.n; i++) {
-          const x = LEFT + (i % b.n) * (cell + g), yy = y + Math.floor(i / b.n) * (cell + g);
-          const goal = b.goals[i] || "", done = !!b.done[i];
-          rounded(ctx, x, yy, cell, cell, 22); ctx.fillStyle = done ? th.chipDone : th.chip; ctx.fill();
-          ctx.lineWidth = 4; ctx.strokeStyle = th.line; ctx.stroke();
-          ctx.fillStyle = goal ? th.text : th.soft;
-          ctx.font = `${goal ? "700" : "italic 600"} ${fs}px ${goal ? SANS : DISPLAY}`;
-          let lines = wrap(ctx, goal || "Free space ✦", cell - 30);
-          let size = fs;
-          while (lines.length > 4 && size > 18) { size -= 2; ctx.font = `700 ${size}px ${SANS}`; lines = wrap(ctx, goal, cell - 30); }
-          lines = lines.slice(0, 4);
-          const l2 = size * 1.2, top = yy + cell / 2 - ((lines.length - 1) * l2) / 2 + size * 0.35;
-          lines.forEach((l, k) => ctx.fillText(l, x + cell / 2, top + k * l2));
-          if (done) {
-            const r = cell * 0.13, sx = x + cell - r * 0.55, sy = yy + r * 0.55;
-            ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fillStyle = th.starOn; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = th.line; ctx.stroke();
-            tick(ctx, sx, sy, r * 1.1, "#111111");
-          }
-        }
-        y += b.n * cell + (b.n - 1) * g;
         break;
       }
     }

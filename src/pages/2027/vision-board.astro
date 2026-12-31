@@ -1,7 +1,6 @@
 ---
 import Layout from "@layouts/Layout.astro";
 import PageHeader from "@components/PageHeader.astro";
-import Tabs2027 from "@components/Tabs2027.astro";
 import { SIGNS } from "../../data/signs";
 import { SIZES, SIZE_KEYS, STYLES, STYLE_KEYS, BGS, BG_KEYS, MOONS, LIBRARY, LIB_THEMES, WORD_IDEAS } from "../../data/vision";
 
@@ -28,7 +27,6 @@ const jsonLd = {
   <PageHeader eyebrow="2027 vision board" title={`Create your 2027 <span class="gold-text italic">vision board</span>`} intro="Add a few photos, pick a style and save it as your phone wallpaper, so you see your 2027 every time you pick up your phone." />
 
   <div class="mx-auto max-w-[1180px] space-y-6 px-5">
-    <Tabs2027 active="vision" />
 
     <p class="mx-auto flex max-w-2xl items-start gap-3 rounded-2xl border-[2.5px] border-ink bg-mint p-4 text-sm font-semibold">
       <svg viewBox="0 0 24 24" class="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"></path></svg>
@@ -97,11 +95,6 @@ const jsonLd = {
             </label>
             <button type="submit" class="btn">Add word</button>
           </form>
-          <div id="vb-goals" class="mt-5" hidden>
-            <p class="kicker">Your bingo goals</p>
-            <p class="mt-1 text-xs text-mute">Give a goal a photo, or add it as a word tile.</p>
-            <ul id="vb-goal-list" class="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2"></ul>
-          </div>
           <p id="vb-msg" class="mt-3 min-h-[1.25rem] text-sm font-bold" role="status" aria-live="polite"></p>
           <ol id="vb-items" class="mt-2 space-y-2"></ol>
         </section>
@@ -245,9 +238,6 @@ const jsonLd = {
   :global(.vb-item-btns) { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.35rem; }
   :global(.vb-item-btns button) { min-height: 2.2rem; min-width: 2.2rem; padding: 0 0.6rem; border: 2px solid #111; border-radius: 999px; background: #fff; font-size: 0.75rem; font-weight: 800; cursor: pointer; }
   :global(.vb-item-btns button:disabled) { opacity: 0.35; cursor: default; }
-  :global(.vb-goal) { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.4rem 0.4rem 0.4rem 0.8rem; border: 2px solid #111; border-radius: 999px; background: #fff; font-size: 0.85rem; font-weight: 700; }
-  :global(.vb-goal div) { display: flex; gap: 0.25rem; }
-  :global(.vb-goal button) { min-height: 2.1rem; padding: 0 0.6rem; border: 2px solid #111; border-radius: 999px; background: #fdf1f7; font-size: 0.72rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
 </style>
 
 <script>
@@ -256,7 +246,7 @@ const jsonLd = {
   import { importPhoto, loadBitmap, ImportError } from "../../lib/vision/images";
   import { SIZES, LIBRARY, SAMPLE_PHOTOS, TILE_PALETTES, type SizeKey, type StyleKey, type BgKey, type MoonKey } from "../../data/vision";
   import { SIGN_YEAR, LUCKY } from "../../data/year2027";
-  import { getProfile, profileSign, store, esc, moonPhase } from "../../lib/cosmic";
+  import { getProfile, profileSign, esc, moonPhase } from "../../lib/cosmic";
   import { copyText, whatsappHref } from "../../lib/story-ui";
   import { preview } from "../../lib/share";
   import { track } from "../../lib/track";
@@ -389,7 +379,6 @@ const jsonLd = {
   const paintAll = () => { if (selected !== null && selected >= board.items.length) selected = null; renderList(); renderSel(); renderControls(); render(); };
 
   // ---------- Adding photos ----------
-  let pendingCaption = "";
   const addFiles = async (files: File[]) => {
     const images = files.filter((f) => f.type.startsWith("image/") || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
     if (!images.length) return say(msg, "Those files aren't photos. Try JPG, PNG, WebP or HEIC.");
@@ -407,11 +396,10 @@ const jsonLd = {
         await putPhoto(id, im.blob).catch(() => { throw new ImportError("This device is out of space for more photos."); });
         pics.set(id, await loadBitmap(im.blob));
         thumbs.set(id, URL.createObjectURL(im.blob));
-        board.items.push({ id: uid(), kind: "photo", src: id, w: im.w, h: im.h, caption: pendingCaption, crop: newCrop() });
+        board.items.push({ id: uid(), kind: "photo", src: id, w: im.w, h: im.h, caption: "", crop: newCrop() });
         added++;
       } catch (e) { errors.push(e instanceof ImportError ? e.message : `Could not add ${f.name}.`); }
     }
-    pendingCaption = "";
     if (added) { pushHistory(before); persist(); paintAll(); track("vision_board", { action: "add_photos", count: added }); }
     const extra = images.length > room ? ` Only ${room} more fit, so ${images.length - room} were left out.` : "";
     say(msg, errors.length ? `${added ? `Added ${added}. ` : ""}${errors[0]}${extra}` : `Added ${added} ${added === 1 ? "photo" : "photos"} ✓${extra}`, 7000);
@@ -506,8 +494,7 @@ const jsonLd = {
   $("vb-lib-add").addEventListener("click", async () => {
     const picks = LIBRARY.filter((p) => libSelected.has(p.src));
     await Promise.all(picks.map((p) => loadLib(p.src)));
-    change(() => { for (const p of picks) if (board.items.length < MAX_ITEMS) board.items.push({ id: uid(), kind: "photo", src: p.src, lib: true, w: p.w, h: p.h, caption: pendingCaption || "", crop: newCrop() }); });
-    pendingCaption = "";
+    change(() => { for (const p of picks) if (board.items.length < MAX_ITEMS) board.items.push({ id: uid(), kind: "photo", src: p.src, lib: true, w: p.w, h: p.h, caption: "", crop: newCrop() }); });
     lib.close();
     track("vision_board", { action: "library", count: picks.length });
   });
@@ -762,7 +749,7 @@ const jsonLd = {
   });
 
   // ---------- Starting up ----------
-  // Fill in what we already know from the rest of the site: sign, word of the year, mantra, bingo goals.
+  // Fill in what we already know from the rest of the site: sign, word of the year and mantra.
   const prefill = (b: Board) => {
     const p = getProfile();
     if (p) {
@@ -773,23 +760,6 @@ const jsonLd = {
     }
     return b;
   };
-  const bingoGoals = () => {
-    const raw = store.get<{ goals?: unknown }>("cc-bingo");
-    return Array.isArray(raw?.goals) ? (raw!.goals as unknown[]).filter((g): g is string => typeof g === "string").slice(0, 16) : [];
-  };
-  const renderGoals = () => {
-    const goals = bingoGoals();
-    $("vb-goals").hidden = !goals.length;
-    $("vb-goal-list").innerHTML = goals.map((g) => `<li class="vb-goal"><span class="min-w-0 truncate">${esc(g)}</span><div><button type="button" data-goal-photo="${esc(g)}">+ Photo</button><button type="button" data-goal-word="${esc(g)}">+ Word</button></div></li>`).join("");
-  };
-  $("vb-goal-list").addEventListener("click", (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
-    if (!b) return;
-    if (board.items.length >= MAX_ITEMS) return say(msg, "Your board is full (20). Remove one to add another.");
-    if (b.dataset.goalPhoto) { pendingCaption = b.dataset.goalPhoto.slice(0, 40); if (!board.captions) board.captions = true; $<HTMLInputElement>("vb-file").click(); }
-    else if (b.dataset.goalWord) change(() => board.items.push({ id: uid(), kind: "tile", w: 1, h: 1, caption: "", text: b.dataset.goalWord!.slice(0, 30), palette: board.items.length % TILE_PALETTES.length, crop: newCrop() }));
-  });
-
   const start = async () => {
     await Promise.all(SAMPLE.filter((s) => s.src).map((s) => loadLib(s.src!)));
     if (!available()) { say(msg, "This browser can't save the board, but you can still make and download one.", 9000); board = prefill(blankBoard()); }
@@ -813,7 +783,6 @@ const jsonLd = {
       } catch { board = prefill(blankBoard()); }
     }
     ready = true;
-    renderGoals();
     paintAll();
   };
   window.addEventListener("resize", () => render());

@@ -27,11 +27,31 @@ export const BIG_SKY = [
 ];
 
 export const RETROGRADES = [
-  { planet: "Mars", dates: "10 January - 1 April", signs: "Virgo into Leo", text: "Slow down, rework plans and avoid starting fights or big physical risks." },
-  { planet: "Mercury", dates: "9 February - 3 March", signs: "Pisces into Aquarius", text: "Double-check travel, messages and contracts." },
-  { planet: "Mercury", dates: "10 June - 4 July", signs: "Cancer into Gemini", text: "Old friends and old ideas come back around." },
-  { planet: "Mercury", dates: "7 - 28 October", signs: "Scorpio into Libra", text: "Back up your files and give decisions more time." },
+  { planet: "Mars", dates: "10 January - 1 April", start: "2027-01-10", end: "2027-04-01", signs: "Virgo into Leo", text: "Slow down, rework plans and avoid starting fights or big physical risks." },
+  { planet: "Mercury", dates: "9 February - 3 March", start: "2027-02-09", end: "2027-03-03", signs: "Pisces into Aquarius", text: "Double-check travel, messages and contracts." },
+  { planet: "Mercury", dates: "10 June - 4 July", start: "2027-06-10", end: "2027-07-04", signs: "Cancer into Gemini", text: "Old friends and old ideas come back around." },
+  { planet: "Mercury", dates: "7 - 28 October", start: "2027-10-07", end: "2027-10-28", signs: "Scorpio into Libra", text: "Back up your files and give decisions more time." },
 ];
+
+// Dates are the UTC day of the eclipse; in Asia and Australia the 20 February one falls on the 21st.
+export const ECLIPSES = [
+  { date: "6 February", iso: "2027-02-06", kind: "Annular solar eclipse", sign: "Aquarius", text: "A ring of fire, and the start of the Year of the Goat on the same day." },
+  { date: "20 February", iso: "2027-02-20", kind: "Penumbral lunar eclipse", sign: "Virgo", text: "A soft release around health, habits and daily life." },
+  { date: "2 August", iso: "2027-08-02", kind: "Total solar eclipse", sign: "Leo", text: "The headline event of the year: a big new beginning around confidence, love and creativity." },
+  { date: "17 August", iso: "2027-08-17", kind: "Penumbral lunar eclipse", sign: "Aquarius", text: "Closes eclipse season and asks where you belong." },
+];
+
+// Every dated sky event of the year, for the countdown and the calendar file.
+// end is the last day, included.
+export interface SkyDate { start: string; end?: string; title: string; text: string; kind: "eclipse" | "retrograde" | "new-year" | "planet" }
+const SKY_LIST: SkyDate[] = [
+  ...RETROGRADES.map((r) => ({ start: r.start, end: r.end, title: `${r.planet} retrograde (${r.signs})`, text: r.text, kind: "retrograde" as const })),
+  { start: "2027-08-09", end: "2027-12-23", title: "Saturn retrograde in Aries", text: "Saturn rests and reviews: a time to finish, repair and consolidate rather than push.", kind: "retrograde" },
+  ...ECLIPSES.map((e) => ({ start: e.iso, title: `${e.kind} in ${e.sign}`, text: e.text, kind: "eclipse" as const })),
+  { start: "2027-02-06", title: "Chinese New Year: Year of the Fire Goat", text: GOAT.text, kind: "new-year" },
+  { start: "2027-07-26", title: "Jupiter enters Virgo", text: "The year's luck shifts from fun and self-expression to health, useful work and helping others.", kind: "planet" },
+];
+export const SKY_DATES = SKY_LIST.sort((a, b) => a.start.localeCompare(b.start));
 
 export const MONTHS = [
   { m: "January", text: "A slow, thoughtful start. Mars turns retrograde in Virgo on 10 January, so review plans before you launch them. The new moon in Capricorn on 7 January is good for setting goals." },
@@ -299,4 +319,87 @@ export const teaser = (text: string, min = 90) => {
   let out = "";
   for (const s of text.match(/[^.]+\./g) || [text]) { out += s; if (out.length >= min) break; }
   return out.trim();
+};
+
+// 2027 extras for each sign: a one-line prediction, the power month (the strongest of the best months),
+// a lucky colour (with a hex for swatches and cards), a lucky number and a mantra for the year.
+export interface Lucky { line: string; power: string; colour: string; hex: string; number: number; mantra: string }
+export const LUCKY: Record<string, Lucky> = {
+  aries: { line: "Slow, steady effort turns you into the person you keep promising to be.", power: "August", colour: "Ember orange", hex: "#ff7a3d", number: 9, mantra: "Steady is my new superpower." },
+  taurus: { line: "Home is your lucky charm: put down roots first and everything else grows.", power: "May", colour: "Terracotta", hex: "#c8643c", number: 6, mantra: "I build a home my heart can rest in." },
+  gemini: { line: "Uranus in your sign makes 2027 the year you reinvent your look, plans or path.", power: "August", colour: "Electric lime", hex: "#b8e04a", number: 5, mantra: "I am allowed to change my mind and my life." },
+  cancer: { line: "One of your best money years: your talents finally get paid what they are worth.", power: "July", colour: "Moonstone blue", hex: "#9fc3e6", number: 2, mantra: "I know my worth and I ask for it." },
+  leo: { line: "Jupiter and a total solar eclipse in your sign: 2027 is your year to shine.", power: "August", colour: "Sun gold", hex: "#f5b82e", number: 1, mantra: "I was made for this moment." },
+  virgo: { line: "A quiet first half, then Jupiter arrives in July and your lucky cycle begins.", power: "July", colour: "Sage green", hex: "#9cb98a", number: 3, mantra: "I rest first, then I rise." },
+  libra: { line: "Love and partnership take centre stage: the right bonds deepen, the wrong ones fall away.", power: "September", colour: "Rose quartz", hex: "#f4b6c2", number: 7, mantra: "I choose the people who choose me." },
+  scorpio: { line: "Career is your lucky zone, with recognition all spring and a new chapter in August.", power: "August", colour: "Garnet red", hex: "#9b1b30", number: 8, mantra: "I aim high and I stay the course." },
+  sagittarius: { line: "Adventure, travel and big ideas, then career luck from late July.", power: "July", colour: "Turquoise", hex: "#2bb3b1", number: 11, mantra: "Every road teaches me something." },
+  capricorn: { line: "You build strong roots at home and open a new income chapter in February.", power: "January", colour: "Warm taupe", hex: "#a38f7a", number: 4, mantra: "I am building something that lasts." },
+  aquarius: { line: "A big relationship year: lucky meetings, strong teams and maybe a proposal.", power: "February", colour: "Ultraviolet", hex: "#6d3fd8", number: 22, mantra: "My people are my power." },
+  pisces: { line: "A healthier, steadier life, and love lights up from late July.", power: "March", colour: "Seafoam", hex: "#8fdcc7", number: 12, mantra: "I treat my dreams like they matter." },
+};
+
+export const MONTH_NAMES = MONTHS.map((m) => m.m);
+const byMonth = (a: string, b: string) => MONTH_NAMES.indexOf(a) - MONTH_NAMES.indexOf(b);
+
+// The tarot card for the year: birth month + birth day + the year, digits added until 22 or less (22 is the Fool).
+const digitSum = (n: number) => String(n).split("").reduce((s, c) => s + Number(c), 0);
+export const yearCardNumber = (m: number, d: number, year = YEAR) => {
+  let n = digitSum(m + d + year);
+  while (n > 22) n = digitSum(n);
+  return n === 22 ? 0 : n;
+};
+export const YEAR_CARD: Record<number, string> = {
+  0: "A year of fresh starts and brave leaps. Say yes to the new thing.",
+  1: "A year to make things happen. You have every tool you need.",
+  2: "A year to trust your intuition and the quiet voice inside.",
+  3: "A year of growth, comfort and creating something beautiful.",
+  4: "A year to take charge, set structure and lead.",
+  5: "A year of learning, mentors and finding your people.",
+  6: "A year of love, big choices and following your heart.",
+  7: "A year of drive and momentum. Pick a direction and go.",
+  8: "A year of quiet courage and gentle strength.",
+  9: "A year to slow down, reflect and find your own answers.",
+  10: "A year of lucky turns and big cycles changing in your favour.",
+  11: "A year of fair choices, balance and cause and effect.",
+  12: "A year to pause, see things differently and let go of control.",
+  13: "A year of endings that make room for a beautiful new chapter.",
+  14: "A year of balance, healing and patient progress.",
+  15: "A year to break old habits and take your power back.",
+  16: "A year of sudden change that clears the way for something truer.",
+  17: "A year of hope, healing and wishes coming true.",
+  18: "A year of dreams, intuition and finding your way through the fog.",
+  19: "A year of joy, success and feeling like yourself again.",
+  20: "A year of awakening, second chances and answering your calling.",
+  21: "A year of completion, celebration and a well-earned win.",
+};
+
+// Two people's 2027 side by side: the month that suits you both, the one to handle gently,
+// and a shared forecast by element pair.
+export const DUO_2027: Record<string, string> = {
+  "Fire+Fire": "Two fires in a Leo-lit year: expect big plans, bigger laughs and at least one spontaneous trip. Take turns in the spotlight and the August eclipse can start something you build together for years.",
+  "Earth+Fire": "One of you dreams it, the other makes it real. Jupiter in Leo brings the fun in the first half of the year, and Jupiter in Virgo from late July rewards the practical one. Plan together after July and it sticks.",
+  "Air+Fire": "A bright, social, talkative year for you two. Uranus in Gemini keeps ideas flowing and the Leo eclipse in August lights up your shared adventures. Say yes to invitations together.",
+  "Fire+Water": "Steam: passionate, sometimes intense, never boring. The eclipses on the Leo and Aquarius line ask you to balance heart and space. Talk about feelings before they boil over and you grow much closer.",
+  "Earth+Earth": "A steady, building year. Saturn rewards patience and Jupiter in Virgo from late July makes home, money and health plans work for you both. A move, a shared goal or savings milestone fits 2027 well.",
+  "Air+Earth": "Ideas meet follow-through. Uranus in Gemini brings the spark and Saturn asks for commitment. Agree on one shared project for 2027 and give it a real deadline.",
+  "Earth+Water": "A nurturing, nesting year. You make each other feel safe, and Jupiter in Virgo from late July is lovely for home, family and deeper commitment.",
+  "Air+Air": "You never run out of things to talk about, and Uranus in Gemini makes 2027 even chattier. Travel, learn something together and make sure plans turn into dates on the calendar.",
+  "Air+Water": "Head and heart learn each other's language this year. The August eclipses on the Leo and Aquarius line ask how much closeness and how much freedom you each need. Honest talks pay off.",
+  "Water+Water": "Deep, intuitive and very close. The eclipses bring emotional honesty and Jupiter in Virgo from late July grounds your plans. Look after each other, and protect time for just the two of you.",
+};
+
+export const duo2027 = (a: Sign, b: Sign) => {
+  const ya = SIGN_YEAR[a.slug], yb = SIGN_YEAR[b.slug];
+  const both = ya.best.filter((m) => yb.best.includes(m)).sort(byMonth);
+  const easy = [...ya.best, ...yb.best].filter((m) => !ya.slow.includes(m) && !yb.slow.includes(m)).sort(byMonth);
+  const hard = ya.slow.filter((m) => yb.slow.includes(m)).sort(byMonth);
+  const tricky = [...ya.slow, ...yb.slow].filter((m) => !ya.best.includes(m) && !yb.best.includes(m)).sort(byMonth);
+  return {
+    best: both[0] || easy[0] || ya.best[0],
+    bestShared: both.length > 0,
+    challenge: hard[0] || tricky[0] || ya.slow[0],
+    challengeShared: hard.length > 0,
+    text: DUO_2027[[a.element, b.element].sort().join("+")],
+  };
 };

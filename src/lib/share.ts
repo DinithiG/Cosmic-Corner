@@ -17,10 +17,12 @@ export interface ShareCard {
   filename: string;
 }
 
-const W = 1080, H = 1350, INK = "#111111", SITE = "cosmic-corner-three.vercel.app";
-const DISPLAY = '"Fraunces", Georgia, serif', SANS = '"Geist", system-ui, sans-serif';
+const W = 1080, H = 1350, INK = "#111111";
+export const SITE = "cosmic-corner-three.vercel.app";
+export const DISPLAY = '"Fraunces", Georgia, serif';
+export const SANS = '"Geist", system-ui, sans-serif';
 
-const loadImg = (src: string) =>
+export const loadImg = (src: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
@@ -28,13 +30,13 @@ const loadImg = (src: string) =>
     img.src = src;
   });
 
-const rounded = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => {
+export const rounded = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, r);
 };
 
 // Wrap text to a width; returns the lines.
-const wrap = (ctx: CanvasRenderingContext2D, text: string, width: number) => {
+export const wrap = (ctx: CanvasRenderingContext2D, text: string, width: number) => {
   const words = text.split(/\s+/);
   const lines: string[] = [];
   let line = "";
@@ -49,7 +51,7 @@ const wrap = (ctx: CanvasRenderingContext2D, text: string, width: number) => {
   return lines;
 };
 
-const drawText = (ctx: CanvasRenderingContext2D, text: string, x: number, y: number, width: number, lh: number, max = 99, align: CanvasTextAlign = "center") => {
+export const drawText = (ctx: CanvasRenderingContext2D, text: string, x: number, y: number, width: number, lh: number, max = 99, align: CanvasTextAlign = "center") => {
   ctx.textAlign = align;
   let lines = wrap(ctx, text, width);
   if (lines.length > max) {
@@ -61,17 +63,17 @@ const drawText = (ctx: CanvasRenderingContext2D, text: string, x: number, y: num
 };
 
 // Shrink a single line's font until it fits the width.
-const fitFont = (ctx: CanvasRenderingContext2D, text: string, width: number, weight: string, size: number, family: string, min = 16) => {
+export const fitFont = (ctx: CanvasRenderingContext2D, text: string, width: number, weight: string, size: number, family: string, min = 16) => {
   ctx.font = `${weight} ${size}px ${family}`;
   while (ctx.measureText(text).width > width && size > min) { size -= 1; ctx.font = `${weight} ${size}px ${family}`; }
 };
 
-const logo = (ctx: CanvasRenderingContext2D, x: number, y: number, s: number) => {
+export const logo = (ctx: CanvasRenderingContext2D, x: number, y: number, s: number, ink = INK) => {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s / 32, s / 32);
   ctx.lineJoin = "round";
-  ctx.strokeStyle = INK;
+  ctx.strokeStyle = ink;
   const moon = new Path2D("M19 7a9.5 9.5 0 1 0 6.5 14.5A7.5 7.5 0 0 1 19 7Z");
   ctx.fillStyle = "#ffd970"; ctx.fill(moon); ctx.lineWidth = 2; ctx.stroke(moon);
   const star = new Path2D("M24.2 5.6l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z");
@@ -79,7 +81,7 @@ const logo = (ctx: CanvasRenderingContext2D, x: number, y: number, s: number) =>
   ctx.restore();
 };
 
-const sparkle = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number, fill: string) => {
+export const sparkle = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number, fill: string, ink = INK) => {
   ctx.beginPath();
   ctx.moveTo(x, y - r);
   ctx.quadraticCurveTo(x + r * 0.18, y - r * 0.18, x + r, y);
@@ -87,8 +89,16 @@ const sparkle = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number,
   ctx.quadraticCurveTo(x - r * 0.18, y + r * 0.18, x - r, y);
   ctx.quadraticCurveTo(x - r * 0.18, y - r * 0.18, x, y - r);
   ctx.fillStyle = fill; ctx.fill();
-  ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.lineWidth = 3; ctx.strokeStyle = ink; ctx.stroke();
 };
+
+export const loadFonts = () =>
+  Promise.all([
+    document.fonts.load(`700 80px ${DISPLAY}`),
+    document.fonts.load(`italic 600 60px ${DISPLAY}`),
+    document.fonts.load(`600 30px ${SANS}`),
+    document.fonts.load(`800 30px ${SANS}`),
+  ]).catch(() => {});
 
 export const drawShareCard = async (c: ShareCard) => {
   await Promise.all([
@@ -266,7 +276,7 @@ export const drawShareCard = async (c: ShareCard) => {
 };
 
 // A simple overlay with the finished image, for phones that can't open the share sheet.
-const preview = (blob: Blob, name: string) => {
+export const preview = (blob: Blob, name: string) => {
   const url = URL.createObjectURL(blob);
   const d = document.createElement("dialog");
   d.className = "share-preview";

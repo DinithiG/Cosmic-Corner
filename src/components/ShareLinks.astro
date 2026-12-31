@@ -1,0 +1,41 @@
+---
+// Copy link, WhatsApp and the phone's share sheet for a page link.
+interface Props { path: string; text: string; class?: string }
+const { path, text, class: cls = "" } = Astro.props;
+const url = new URL(path, Astro.site).href;
+const wa = `https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`;
+---
+
+<div class:list={["share-links flex flex-wrap items-center gap-2", cls]} data-url={url} data-text={text}>
+  <button type="button" class="sl-copy btn text-sm">
+    <svg viewBox="0 0 24 24" class="h-4 w-4" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path></svg>
+    Copy link
+  </button>
+  <a class="sl-wa btn text-sm" href={wa} target="_blank" rel="noopener">WhatsApp</a>
+  <button type="button" class="sl-share btn text-sm" hidden>Share link</button>
+  <span class="sl-status text-sm font-bold" role="status" aria-live="polite"></span>
+</div>
+
+<script>
+  import { copyText } from "../lib/story-ui";
+  import { track } from "../lib/track";
+
+  document.querySelectorAll<HTMLElement>(".share-links").forEach((box) => {
+    const url = box.dataset.url!, text = box.dataset.text!;
+    const status = box.querySelector(".sl-status")!;
+    const say = (t: string) => { status.textContent = t; setTimeout(() => (status.textContent = ""), 3000); };
+    box.querySelector(".sl-copy")!.addEventListener("click", async () => {
+      say((await copyText(url)) ? "Link copied ✓" : "Could not copy");
+      track("link_share", { action: "copy" });
+    });
+    box.querySelector(".sl-wa")!.addEventListener("click", () => track("link_share", { action: "whatsapp" }));
+    const share = box.querySelector<HTMLButtonElement>(".sl-share")!;
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+      share.hidden = false;
+      share.addEventListener("click", () => {
+        navigator.share({ title: document.title, text, url }).catch(() => {});
+        track("link_share", { action: "native" });
+      });
+    }
+  });
+</script>

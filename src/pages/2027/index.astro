@@ -2,15 +2,11 @@
 import Layout from "@layouts/Layout.astro";
 import PageHeader from "@components/PageHeader.astro";
 import { SIGNS } from "../../data/signs";
-import { UNIVERSAL, GOAT, BIG_SKY, RETROGRADES, MONTHS, SIGN_YEAR, YEAR, teaser } from "../../data/year2027";
+import ShareLinks from "@components/ShareLinks.astro";
+import SkyCountdown from "@components/SkyCountdown.astro";
+import { UNIVERSAL, GOAT, BIG_SKY, RETROGRADES, ECLIPSES, MONTHS, SIGN_YEAR, YEAR, teaser } from "../../data/year2027";
 
 const g = (s: string) => s + "\uFE0E";
-const ECLIPSES = [
-  { date: "6 February", kind: "Annular solar eclipse", sign: "Aquarius", text: "A ring of fire, and the start of the Year of the Goat on the same day." },
-  { date: "20 February", kind: "Penumbral lunar eclipse", sign: "Virgo", text: "A soft release around health, habits and daily life." },
-  { date: "2 August", kind: "Total solar eclipse", sign: "Leo", text: "The headline event of the year: a big new beginning around confidence, love and creativity." },
-  { date: "17 August", kind: "Penumbral lunar eclipse", sign: "Aquarius", text: "Closes eclipse season and asks where you belong." },
-];
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "Article",
@@ -21,24 +17,36 @@ const jsonLd = {
 };
 ---
 
-<Layout title={`${YEAR} predictions: horoscopes for every sign`} description={`Your ${YEAR} predictions: yearly horoscopes for all twelve signs, the ${YEAR} eclipses and retrogrades, the Year of the Fire Goat and your personal year number.`} type="article" jsonLd={jsonLd}>
+<Layout image="/og/2027.png" imageAlt="2027 predictions for every zodiac sign" imageWide title={`${YEAR} predictions: horoscopes for every sign`} description={`Your ${YEAR} predictions: yearly horoscopes for all twelve signs, the ${YEAR} eclipses and retrogrades, the Year of the Fire Goat and your personal year number.`} type="article" jsonLd={jsonLd}>
   <PageHeader eyebrow={`${YEAR} predictions`} title={`Your <span class="gold-text italic">${YEAR}</span>, written in the stars`} intro="A master number year, a Fire Goat year and one of the longest solar eclipses of the century. Here is what the year ahead holds for you." />
 
   <div class="mx-auto max-w-[1180px] space-y-10 px-5">
+    <ShareLinks class="justify-center" path="/2027" text="2027 predictions for every sign, plus your personal year in one card:" />
+
     <!-- Personal finder -->
     <section class="panel" aria-labelledby="y-find-title">
       <p class="eyebrow mb-3 !bg-butter">Just for you</p>
-      <h2 id="y-find-title" class="text-3xl md:text-4xl">Your {YEAR} in one place</h2>
-      <p class="mt-1 text-sm text-mute">Your sign, your personal year number and your Chinese animal in the Year of the Goat. Your birthday stays on this device.</p>
-      <form id="y-form" class="mt-5 flex flex-wrap items-end gap-3">
-        <label class="grid flex-1 gap-1 text-sm font-bold">
+      <h2 id="y-find-title" class="text-3xl md:text-4xl">My {YEAR} in one card</h2>
+      <p class="mt-1 text-sm text-mute">Your sun and moon signs, personal year, Chinese animal, tarot card of the year, power month and lucky charms, on one card you can share. Everything stays on this device.</p>
+      <form id="y-form" class="mt-5 grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
+        <label class="grid gap-1 text-sm font-bold">
+          Name <span class="font-semibold text-mute">(optional)</span>
+          <input id="y-name" class="field" maxlength="30" autocomplete="given-name" />
+        </label>
+        <label class="grid gap-1 text-sm font-bold">
           Birthday
           <input id="y-bday" type="date" class="field" min="1900-01-01" required />
+        </label>
+        <label class="grid gap-1 text-sm font-bold">
+          Birth time <span class="font-semibold text-mute">(if known)</span>
+          <input id="y-time" type="time" class="field" />
         </label>
         <button type="submit" class="btn btn-dark">Show my {YEAR}</button>
       </form>
       <div id="y-out" class="mt-6" aria-live="polite"></div>
     </section>
+
+    <SkyCountdown />
 
     <!-- Signs -->
     <section aria-labelledby="y-signs">
@@ -60,6 +68,25 @@ const jsonLd = {
           ))
         }
       </div>
+    </section>
+
+    <section aria-labelledby="y-tools" class="grid gap-5 md:grid-cols-3">
+      <h2 id="y-tools" class="sr-only">{YEAR} tools</h2>
+      <a href="/2027/bingo" class="tile tile-hover bg-mint block p-6">
+        <p class="kicker">Vision board</p>
+        <p class="mt-1 font-display text-2xl font-bold">{YEAR} bingo</p>
+        <p class="mt-1 text-sm leading-relaxed">Pick your goals, share your card and tick them off all year.</p>
+      </a>
+      <a href="/compatibility" class="tile tile-hover bg-blush block p-6">
+        <p class="kicker">Duo card</p>
+        <p class="mt-1 font-display text-2xl font-bold">Our {YEAR}</p>
+        <p class="mt-1 text-sm leading-relaxed">Two signs, one year: your best month together and a shared forecast.</p>
+      </a>
+      <button type="button" id="y-cal-all" class="tile tile-hover bg-sky block p-6 text-left">
+        <span class="kicker block">Save the big dates</span>
+        <span class="mt-1 block font-display text-2xl font-bold">Add to calendar</span>
+        <span class="mt-1 block text-sm leading-relaxed">Eclipses, retrogrades and Chinese New Year as one calendar file.</span>
+      </button>
     </section>
 
     <!-- Year at a glance -->
@@ -144,14 +171,18 @@ const jsonLd = {
 
 <script>
   import { sunSign } from "../../data/signs";
-  import { SIGN_YEAR, GOAT_YEAR, teaser } from "../../data/year2027";
+  import { SIGN_YEAR, GOAT_YEAR, LUCKY, YEAR_CARD, yearCardNumber, teaser } from "../../data/year2027";
   import { PERSONAL_YEAR } from "../../data/extras";
+  import { DECK } from "../../data/tarot";
   import { chineseSign, animalMatch, ANIMALS } from "../../data/chinese";
-  import { getProfile, firstName, esc, personalYear, validBirthday, dayKey } from "../../lib/cosmic";
-  import { shareCard, SHARE_ICON } from "../../lib/share";
+  import { getProfile, firstName, esc, personalYear, validBirthday, dayKey, natalMoon, vs, type Profile } from "../../lib/cosmic";
+  import { storyCard } from "../../lib/story-ui";
+  import { downloadICS } from "../../lib/ics";
+  import { skyEvents, bestMonthEvents } from "../../lib/y2027";
+  import { track } from "../../lib/track";
 
   const $ = (id: string) => document.getElementById(id)!;
-  const bday = $("y-bday") as HTMLInputElement;
+  const nameIn = $("y-name") as HTMLInputElement, bday = $("y-bday") as HTMLInputElement, time = $("y-time") as HTMLInputElement;
   bday.max = dayKey();
   const goat = ANIMALS.find((a) => a.slug === "goat")!;
 
@@ -159,18 +190,46 @@ const jsonLd = {
   const now = new Date();
   if (now.getFullYear() === 2027) document.querySelector(`.y-month[data-m="${now.getMonth()}"]`)?.classList.add("is-now");
 
-  const show = (date: string, name: string) => {
-    const [, m, d] = date.split("-").map(Number);
-    const sign = sunSign(m, d), y = SIGN_YEAR[sign.slug];
+  $("y-cal-all").addEventListener("click", () => {
+    downloadICS("cosmic-corner-2027-sky", "Cosmic Corner: 2027 sky dates", skyEvents());
+    track("calendar_download", { kind: "sky" });
+  });
+
+  const fact = (tint: string, label: string, value: string, extra = "", span = "") =>
+    `<div class="tile ${tint} !p-3 sm:!p-4 ${span}"><p class="kicker">${label}</p><p class="mt-1 font-display text-lg font-bold leading-tight sm:text-xl">${value}</p>${extra}</div>`;
+
+  const show = (p: Profile) => {
+    const [, m, d] = p.birthday.split("-").map(Number);
+    const sign = sunSign(m, d), y = SIGN_YEAR[sign.slug], lucky = LUCKY[sign.slug];
     const py = personalYear(m, d, 2027);
-    const cz = chineseSign(date), match = animalMatch(cz.animal, goat);
+    const cz = chineseSign(p.birthday), match = animalMatch(cz.animal, goat);
+    const moon = natalMoon(p);
+    const moonText = moon.alt ? `${moon.sign.name} or ${moon.alt.name}` : moon.sign.name;
+    const cardN = yearCardNumber(m, d), card = DECK.find((c) => c.id === `major-${cardN}`)!;
+    const name = p.name.trim().split(/\s+/)[0] || "";
     document.querySelectorAll(".y-sign").forEach((el) => el.classList.toggle("is-mine", (el as HTMLElement).dataset.sign === sign.slug));
     $("y-out").innerHTML = `
       ${name ? `<p class="kicker">${esc(name)}, here is your 2027</p>` : ""}
-      <div class="mt-2 grid gap-4 md:grid-cols-3">
+      <div class="mt-3 grid gap-5 lg:grid-cols-[200px_1fr]">
+        <figure class="mx-auto w-32 text-center sm:w-40 lg:w-full">
+          <img src="/cards/${card.id}.jpg" alt="${card.name} tarot card" width="360" height="620" class="w-full rounded-xl border-[2.5px] border-ink shadow-[5px_5px_0_#111]" />
+          <figcaption class="mt-3 text-sm"><b>Tarot card of the year: ${card.name}</b><br />${YEAR_CARD[cardN]}</figcaption>
+        </figure>
+        <div class="grid content-start grid-cols-2 gap-3 xl:grid-cols-3">
+          ${fact("bg-butter", "Sun sign", `${vs(sign.glyph)} ${sign.name}`)}
+          ${fact("bg-sky", "Moon sign", moonText, moon.alt && !p.time ? `<p class="mt-1 text-xs text-mute">Add your birth time to be sure.</p>` : "")}
+          ${fact("bg-lilac", "Personal year", String(py))}
+          ${fact("bg-peach", "Chinese zodiac", `${cz.element.name} ${cz.animal.name}`)}
+          ${fact("bg-blush", "Word of the year", y.word)}
+          ${fact("bg-mint", "Power month", lucky.power)}
+          ${fact("bg-white", "Lucky colour", `<span class="inline-flex items-center gap-2"><span class="inline-block h-5 w-5 rounded-full border-2 border-ink" style="background:${lucky.hex}" aria-hidden="true"></span>${lucky.colour}</span>`)}
+          ${fact("bg-white", "Lucky number", String(lucky.number))}
+          ${fact("bg-butter", "Mantra", `<i>“${lucky.mantra}”</i>`, "", "col-span-2 xl:col-span-1")}
+        </div>
+      </div>
+      <div class="mt-6 grid gap-4 md:grid-cols-3">
         <a href="/2027/${sign.slug}" class="tile tile-hover ${sign.tint} block">
           <p class="kicker">Your sign · ${sign.name}</p>
-          <p class="mt-1 font-display text-2xl font-bold">${y.word}</p>
           <p class="mt-1 text-sm leading-relaxed">${teaser(y.overview)}</p>
           <p class="mt-2 text-sm"><b>Best months:</b> ${y.best.join(", ")}</p>
           <span class="mt-2 inline-block text-sm font-extrabold">Read your full year →</span>
@@ -185,34 +244,65 @@ const jsonLd = {
           <p class="mt-1 text-sm leading-relaxed">${GOAT_YEAR[cz.animal.slug]}</p>
         </div>
       </div>
-      <button type="button" id="y-share" class="btn btn-gold mt-5 inline-flex items-center gap-2">${SHARE_ICON} Share my 2027</button>`;
-    $("y-share").addEventListener("click", (e) =>
-      shareCard({
-        kicker: "My 2027", tint: "#ffe9a8", name: name ? `${name}'s year` : undefined,
-        title: `${sign.name} · ${y.word}`,
-        subtitle: `Personal year ${py} · ${cz.element.name} ${cz.animal.name} in the Goat year`,
-        body: PERSONAL_YEAR[py],
-        rows: [
-          { label: "Best months", value: y.best.join(", ") },
-          { label: "Love", value: `${y.stars.love * 20}%` },
-          { label: "Career", value: `${y.stars.career * 20}%` },
-          { label: "Money", value: `${y.stars.money * 20}%` },
-        ],
+      <div class="mt-6 rounded-3xl border-[2.5px] border-dashed border-ink/40 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="font-display text-2xl font-bold">Share my 2027 card</h3>
+          ${name ? `<label class="inline-flex items-center gap-2 text-sm font-bold"><input type="checkbox" id="y-showname" checked class="h-5 w-5 accent-[#ff6fb1]" /> Show my name on the card</label>` : ""}
+        </div>
+        <div id="y-story" class="mt-4"></div>
+        <button type="button" id="y-cal" class="btn btn-dark mt-5">Add my best months to my calendar</button>
+      </div>`;
+
+    const showName = () => !!name && ($("y-showname") as HTMLInputElement | null)?.checked !== false;
+    const story = storyCard($("y-story"), {
+      card: "my-2027",
+      url: `${location.origin}/2027`,
+      text: "My 2027 in one card. Make yours:",
+      build: () => ({
+        kicker: "My 2027 in one card",
         filename: `my-2027-${sign.slug}`,
-      }, e.currentTarget as HTMLButtonElement),
-    );
+        alt: `Story card: ${showName() ? `${name}'s` : "My"} 2027. ${sign.name} sun, ${moonText} moon, personal year ${py}, ${cz.element.name} ${cz.animal.name}, word of the year ${y.word}, tarot card ${card.name}.`,
+        blocks: [
+          { t: "hero", image: `/cards/${card.id}.jpg`, caption: `Card of the year: ${card.name}` },
+          { t: "title", text: showName() ? `${name}'s 2027` : "My 2027" },
+          { t: "word", label: "Word of the year", text: y.word },
+          { t: "facts", items: [
+            { label: "Sun sign", value: sign.name },
+            { label: "Moon sign", value: moonText },
+            { label: "Personal year", value: String(py) },
+            { label: "Chinese zodiac", value: `${cz.element.name} ${cz.animal.name}` },
+            { label: "Power month", value: lucky.power },
+            { label: "Lucky number", value: String(lucky.number) },
+            { label: "Lucky colour", value: lucky.colour, swatch: lucky.hex },
+          ] },
+          { t: "quote", label: "Mantra for 2027", text: lucky.mantra },
+        ],
+      }),
+    });
+    ($("y-showname") as HTMLInputElement | null)?.addEventListener("change", story.refresh);
+    $("y-cal").addEventListener("click", () => {
+      downloadICS(`cosmic-corner-my-2027`, "Cosmic Corner: my 2027", [...bestMonthEvents(sign), ...skyEvents()]);
+      track("calendar_download", { kind: "personal" });
+    });
   };
 
   $("y-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    if (validBirthday(bday.value)) show(bday.value, "");
+    if (!validBirthday(bday.value)) return;
+    // Use the saved birthplace only when this is the saved person, for the right time zone.
+    const saved = getProfile();
+    const place = saved && saved.birthday === bday.value ? saved.place : undefined;
+    show({ name: nameIn.value.trim(), birthday: bday.value, time: time.value || undefined, place });
+    track("my_2027", { birth_time: !!time.value });
   });
 
   const fromProfile = () => {
     const p = getProfile();
     if (!p) return;
     bday.value = p.birthday;
-    show(p.birthday, firstName(p));
+    nameIn.value = firstName(p);
+    time.value = p.time || "";
+    show(p);
   };
   fromProfile();
   window.addEventListener("cc-profile", fromProfile);

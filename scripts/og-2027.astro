@@ -1,0 +1,55 @@
+---
+// Preview-image maker for shared 2027 links (1200x630). Not part of the site.
+// To regenerate: copy to src/pages/og-maker.astro, build and preview, screenshot
+// /og-maker?k=<sign|index|bingo> at 1200x630 into public/og/2027-<k>.png (index -> 2027.png), then delete the copy.
+import { SIGNS } from "../data/signs";
+import { SIGN_YEAR, LUCKY } from "../data/year2027";
+const data = Object.fromEntries(SIGNS.map((s) => [s.slug, { name: s.name, glyph: s.glyph + "\uFE0E", word: SIGN_YEAR[s.slug].word, line: LUCKY[s.slug].line, hex: LUCKY[s.slug].hex }]));
+const glyphs = SIGNS.map((s) => s.glyph + "\uFE0E");
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="robots" content="noindex" />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..800;1,9..144,500..700&family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style is:inline>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; font-family: Geist, system-ui, sans-serif; color: #111;
+    background: radial-gradient(circle at 0 0, #e2d8ff 0, transparent 45%), radial-gradient(circle at 100% 100%, #ffe27a 0, transparent 45%), #fdf1f7; }
+  body::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(17,17,17,.08) 2px, transparent 2.5px); background-size: 36px 36px; }
+  .card { position: absolute; inset: 48px 56px 64px 48px; background: #fff; border: 5px solid #111; border-radius: 40px; box-shadow: 14px 14px 0 #111; display: grid; grid-template-columns: 300px 1fr; align-items: center; gap: 48px; padding: 0 56px; }
+  .orb { width: 300px; height: 300px; border-radius: 50%; background: #241b4a; border: 5px solid #111; box-shadow: 12px 12px 0 #ff6fb1; display: grid; place-items: center; color: #f3d28b; font-size: 180px; line-height: 1; font-family: "Apple Symbols", "Segoe UI Symbol", serif; }
+  .kicker { display: inline-block; padding: 8px 18px; border: 3px solid #111; border-radius: 999px; background: #ffe27a; font-weight: 800; font-size: 20px; letter-spacing: .18em; text-transform: uppercase; }
+  h1 { margin-top: 18px; font-family: Fraunces, Georgia, serif; font-size: 82px; line-height: 1; }
+  .word { margin-top: 14px; font-size: 22px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #5a5570; }
+  .word b { display: block; margin-top: 4px; font-family: Fraunces, Georgia, serif; font-style: italic; font-size: 64px; letter-spacing: 0; text-transform: none; color: #d0287a; }
+  .line { margin-top: 12px; font-size: 25px; font-weight: 600; line-height: 1.3; color: #333; }
+  .brand { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; align-items: center; gap: 12px; font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 26px; }
+  .brand img { width: 34px; height: 34px; }
+  .brand span { font-family: Geist, sans-serif; font-weight: 600; font-size: 18px; color: #5a5570; }
+  .ring { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .ring i { display: grid; place-items: center; height: 66px; border-radius: 50%; background: #241b4a; border: 3px solid #111; color: #f3d28b; font-style: normal; font-size: 36px; font-family: "Apple Symbols", "Segoe UI Symbol", serif; }
+  .grid3 { width: 300px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grid3 i { display: grid; place-items: center; aspect-ratio: 1; border: 3px solid #111; border-radius: 14px; background: #fdf1f7; font-style: normal; font-weight: 800; font-size: 14px; text-align: center; padding: 6px; line-height: 1.15; }
+  .grid3 i.on { background: #ffd3e8; }
+</style>
+</head>
+<body>
+  <div class="card" id="card"></div>
+  <div class="brand"><img src="/favicon.svg" alt="" /> Cosmic Corner <span>cosmic-corner-three.vercel.app</span></div>
+  <script is:inline define:vars={{ data, glyphs }}>
+    const k = new URLSearchParams(location.search).get("k") || "index";
+    const card = document.getElementById("card");
+    if (data[k]) {
+      const d = data[k];
+      card.innerHTML = `<div class="orb">${d.glyph}</div><div><span class="kicker">2027 horoscope</span><h1>${d.name} in 2027</h1><p class="word">Word of the year<b>${d.word}</b></p><p class="line">${d.line}</p></div>`;
+    } else if (k === "bingo") {
+      const goals = ["Travel somewhere new", "Save money", "Glow up", "Learn a skill", "Free space ✦", "Get a promotion", "Read 12 books", "New relationship", "Move house"];
+      card.innerHTML = `<div class="grid3">${goals.map((g, i) => `<i class="${[0, 3, 4, 7].includes(i) ? "on" : ""}">${g}</i>`).join("")}</div><div><span class="kicker">Vision board</span><h1>2027 bingo</h1><p class="line" style="margin-top:20px">Pick your goals, share your card to your story and tick them off all year.</p></div>`;
+    } else {
+      card.innerHTML = `<div class="ring">${glyphs.map((g) => `<i>${g}</i>`).join("")}</div><div><span class="kicker">2027 predictions</span><h1>Your 2027, written in the stars</h1><p class="line" style="margin-top:20px">Yearly horoscopes for every sign, eclipses, retrogrades and your year in one card.</p></div>`;
+    }
+  </script>
+</body>
+</html>

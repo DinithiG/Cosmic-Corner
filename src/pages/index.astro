@@ -1,6 +1,7 @@
 ---
 import Layout from "@layouts/Layout.astro";
 import ProfileForm from "@components/ProfileForm.astro";
+import SkyCountdown from "@components/SkyCountdown.astro";
 import { SIGNS } from "../data/signs";
 import { DECK } from "../data/tarot";
 import { cardImg } from "../lib/tarot-art";
@@ -153,6 +154,7 @@ const tools = [
       </span>
       <span class="text-sm font-extrabold">Read 2027 →</span>
     </a>
+    <div class="reveal"><SkyCountdown compact /></div>
 
     <!-- Tools -->
     <section class="pt-6">

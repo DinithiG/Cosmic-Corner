@@ -10,6 +10,7 @@ interface Props {
   description?: string;
   image?: string;
   imageAlt?: string;
+  imageWide?: boolean; // a 1200x630 preview image, shown large on social sites
   type?: "website" | "article";
   noindex?: boolean;
   jsonLd?: Record<string, unknown>;
@@ -21,11 +22,12 @@ const {
   description = "Your own little corner of the cosmos: daily horoscopes, classic tarot readings, moon phases, love compatibility, numerology and fortune cookies, all personalised to your birthday.",
   image = "/og.png",
   imageAlt = "Cosmic Corner: horoscopes, tarot and moon phases",
+  imageWide = false,
   type = "website",
   noindex = false,
   jsonLd,
 } = Astro.props;
-const defaultImage = image === "/og.png";
+const defaultImage = image === "/og.png" || imageWide;
 const fullTitle = title ? `${title} - ${SITE}` : `${SITE} - Your personal horoscope, tarot & moon guide`;
 // Links across the site have no trailing slash, so the canonical address matches them (Vercel redirects the slash version).
 const path = Astro.url.pathname.length > 1 ? Astro.url.pathname.replace(/\/+$/, "") : "/";

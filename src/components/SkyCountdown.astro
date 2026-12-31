@@ -1,0 +1,58 @@
+---
+// Countdown to the next big sky event of 2027, with a button to save every date to a calendar.
+interface Props { compact?: boolean }
+const { compact = false } = Astro.props;
+---
+
+<div class:list={["sky-count tile bg-lilac", compact ? "!p-5" : "p-6"]} hidden>
+  <div class="grid items-center gap-4 md:grid-cols-[1fr_auto]">
+    <div class="min-w-0">
+      <p class="kicker">Next in the 2027 sky</p>
+      <p class="sky-title mt-1 font-display text-2xl font-bold"></p>
+      <p class="sky-date mt-0.5 text-sm font-bold text-mute"></p>
+      <p class="sky-text mt-1 text-sm leading-relaxed"></p>
+      <p class="sky-now mt-2 text-sm font-bold" hidden></p>
+    </div>
+    <div class="text-center">
+      <div class="sky-clock flex justify-center gap-2" role="timer" aria-live="off"></div>
+      <button type="button" class="sky-cal btn btn-dark mt-3 text-sm">Add 2027 dates to my calendar</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .sky-clock :global(span) { display: grid; min-width: 4.2rem; padding: 0.4rem 0.5rem; border: 2.5px solid #111; border-radius: 0.9rem; background: #fff; box-shadow: 3px 3px 0 #111; }
+  .sky-clock :global(b) { font-family: var(--font-display); font-size: 1.7rem; line-height: 1.1; }
+  .sky-clock :global(small) { font-size: 0.65rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+</style>
+
+<script>
+  import { skyNow, untilText, niceDay, skyEvents } from "../lib/y2027";
+  import { downloadICS } from "../lib/ics";
+  import { track } from "../lib/track";
+
+  document.querySelectorAll<HTMLElement>(".sky-count").forEach((box) => {
+    const q = <T extends HTMLElement>(s: string) => box.querySelector<T>(s)!;
+    const paint = () => {
+      const { next, ongoing, at } = skyNow();
+      if (!next || !at) { box.hidden = true; return false; }
+      box.hidden = false;
+      q(".sky-title").textContent = next.title;
+      q(".sky-date").textContent = niceDay(next.start) + (next.end ? ` - ${niceDay(next.end)}` : "");
+      q(".sky-text").textContent = next.text;
+      const now = q(".sky-now");
+      now.hidden = !ongoing.length;
+      now.textContent = ongoing.map((e) => `Happening now: ${e.title}, until ${niceDay(e.end!)}`).join(". ");
+      const { d, h, min } = untilText(at.getTime() - Date.now());
+      const clock = q(".sky-clock");
+      clock.setAttribute("aria-label", `${d} days, ${h} hours and ${min} minutes to go`);
+      clock.innerHTML = [[d, "days"], [h, "hours"], [min, "mins"]].map(([n, l]) => `<span><b>${n}</b><small>${l}</small></span>`).join("");
+      return true;
+    };
+    if (paint()) setInterval(paint, 30000);
+    q(".sky-cal").addEventListener("click", () => {
+      downloadICS("cosmic-corner-2027-sky", "Cosmic Corner: 2027 sky dates", skyEvents());
+      track("calendar_download", { kind: "sky" });
+    });
+  });
+</script>

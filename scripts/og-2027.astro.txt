@@ -1,6 +1,6 @@
 ---
 // Preview-image maker for shared 2027 links (1200x630). Not part of the site.
-// To regenerate: copy to src/pages/og-maker.astro, build and preview, screenshot
+// Kept as .txt so the site build ignores it. To regenerate: copy to src/pages/og-maker.astro, build and preview, screenshot
 // /og-maker?k=<sign|index|bingo> at 1200x630 into public/og/2027-<k>.png (index -> 2027.png), then delete the copy.
 import { SIGNS } from "../data/signs";
 import { SIGN_YEAR, LUCKY } from "../data/year2027";

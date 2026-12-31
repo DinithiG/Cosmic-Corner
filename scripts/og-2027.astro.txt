@@ -1,7 +1,7 @@
 ---
 // Preview-image maker for shared 2027 links (1200x630). Not part of the site.
 // Kept as .txt so the site build ignores it. To regenerate: copy to src/pages/og-maker.astro, build and preview, screenshot
-// /og-maker?k=<sign|index|bingo> at 1200x630 into public/og/2027-<k>.png (index -> 2027.png), then delete the copy.
+// /og-maker?k=<sign|index|bingo|vision> at 1200x630 into public/og/2027-<k>.png (index -> 2027.png), then delete the copy.
 import { SIGNS } from "../data/signs";
 import { SIGN_YEAR, LUCKY } from "../data/year2027";
 const data = Object.fromEntries(SIGNS.map((s) => [s.slug, { name: s.name, glyph: s.glyph + "\uFE0E", word: SIGN_YEAR[s.slug].word, line: LUCKY[s.slug].line, hex: LUCKY[s.slug].hex }]));
@@ -33,6 +33,9 @@ const glyphs = SIGNS.map((s) => s.glyph + "\uFE0E");
   .grid3 { width: 300px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .grid3 i { display: grid; place-items: center; aspect-ratio: 1; border: 3px solid #111; border-radius: 14px; background: #fdf1f7; font-style: normal; font-weight: 800; font-size: 14px; text-align: center; padding: 6px; line-height: 1.15; }
   .grid3 i.on { background: #ffd3e8; }
+  .pols { position: relative; width: 300px; height: 380px; }
+  .pols figure { position: absolute; width: 150px; padding: 8px 8px 30px; background: #fff; border: 3px solid #111; box-shadow: 6px 6px 0 #111; }
+  .pols img { display: block; width: 100%; height: 120px; object-fit: cover; }
 </style>
 </head>
 <body>
@@ -47,6 +50,9 @@ const glyphs = SIGNS.map((s) => s.glyph + "\uFE0E");
     } else if (k === "bingo") {
       const goals = ["Travel somewhere new", "Save money", "Glow up", "Learn a skill", "Free space ✦", "Get a promotion", "Read 12 books", "New relationship", "Move house"];
       card.innerHTML = `<div class="grid3">${goals.map((g, i) => `<i class="${[0, 3, 4, 7].includes(i) ? "on" : ""}">${g}</i>`).join("")}</div><div><span class="kicker">Vision board</span><h1>2027 bingo</h1><p class="line" style="margin-top:20px">Pick your goals, share your card to your story and tick them off all year.</p></div>`;
+    } else if (k === "vision") {
+      const pics = [["travel-1", 0, 8, -6], ["love-1", 150, 0, 5], ["home-1", 10, 135, 4], ["money-1", 145, 150, -5], ["glow-1", 70, 245, -2]];
+      card.innerHTML = `<div class="pols">${pics.map(([f, x, y, r]) => `<figure style="left:${x}px;top:${y}px;transform:rotate(${r}deg)"><img src="/vision/${f}.jpg" alt="" /></figure>`).join("")}</div><div><span class="kicker">Vision board</span><h1>Create your 2027 vision board</h1><p class="line" style="margin-top:20px">Add your photos and words, pick a style and save it as your phone wallpaper. Your photos never leave your phone.</p></div>`;
     } else {
       card.innerHTML = `<div class="ring">${glyphs.map((g) => `<i>${g}</i>`).join("")}</div><div><span class="kicker">2027 predictions</span><h1>Your 2027, written in the stars</h1><p class="line" style="margin-top:20px">Yearly horoscopes for every sign, eclipses, retrogrades and your year in one card.</p></div>`;
     }

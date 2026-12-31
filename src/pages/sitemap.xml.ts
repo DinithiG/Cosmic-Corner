@@ -3,7 +3,7 @@ import type { APIRoute } from "astro";
 import { SIGNS } from "../data/signs";
 import { DECK, cardSlug } from "../data/tarot";
 
-const PAGES = ["/", "/tarot", "/tarot/deck", "/horoscopes", "/compatibility", "/moon", "/numbers", "/cookie", "/angel-numbers", "/dreams", "/chinese-zodiac", "/saju", "/2027", "/2027/bingo"];
+const PAGES = ["/", "/tarot", "/tarot/deck", "/horoscopes", "/compatibility", "/moon", "/numbers", "/cookie", "/angel-numbers", "/dreams", "/chinese-zodiac", "/saju", "/2027", "/2027/bingo", "/2027/vision-board"];
 
 export const GET: APIRoute = ({ site }) => {
   const urls = [

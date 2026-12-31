@@ -1,0 +1,816 @@
+---
+import Layout from "@layouts/Layout.astro";
+import PageHeader from "@components/PageHeader.astro";
+import Tabs2027 from "@components/Tabs2027.astro";
+import { SIGNS } from "../../data/signs";
+import { SIZES, SIZE_KEYS, STYLES, STYLE_KEYS, BGS, BG_KEYS, MOONS, LIBRARY, LIB_THEMES, WORD_IDEAS } from "../../data/vision";
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "2027 vision board maker",
+  applicationCategory: "LifestyleApplication",
+  operatingSystem: "Any",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  description: "Make a 2027 vision board from your own photos as a phone wallpaper, story, post or desktop wallpaper. Photos stay in your browser.",
+  url: new URL("/2027/vision-board", Astro.site).href,
+};
+---
+
+<Layout
+  title="2027 vision board maker: phone wallpaper, story and more"
+  description="Create your 2027 vision board from your own photos. Auto collage in four styles, your word of the year and mantra, and one-tap phone wallpaper, story, post and desktop sizes. Photos never leave your device."
+  image="/og/2027-vision.png"
+  imageAlt="Create your 2027 vision board"
+  imageWide
+  jsonLd={jsonLd}
+>
+  <PageHeader eyebrow="2027 vision board" title={`Create your 2027 <span class="gold-text italic">vision board</span>`} intro="Add a few photos, pick a style and save it as your phone wallpaper, so you see your 2027 every time you pick up your phone." />
+
+  <div class="mx-auto max-w-[1180px] space-y-6 px-5">
+    <Tabs2027 active="vision" />
+
+    <p class="mx-auto flex max-w-2xl items-start gap-3 rounded-2xl border-[2.5px] border-ink bg-mint p-4 text-sm font-semibold">
+      <svg viewBox="0 0 24 24" class="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"></path></svg>
+      <span>Private by design: your photos are made into a board right here in your browser and are never uploaded to any server. The board is saved only on this device until you delete it.</span>
+    </p>
+
+    <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,440px)_1fr]">
+      <!-- Preview -->
+      <div class="lg:sticky lg:top-24">
+        <div class="panel !p-4">
+          <div id="vb-stage" class="vb-stage">
+            <canvas id="vb-canvas" tabindex="0" role="img" aria-label="Preview of your vision board"></canvas>
+            <div id="vb-drop" class="vb-drop" hidden>Drop your photos here</div>
+            <p id="vb-sample" class="vb-sample" hidden>Sample board · add your own photos</p>
+          </div>
+
+          <div id="vb-sel" class="mt-3 rounded-2xl border-[2.5px] border-ink bg-blush p-3" hidden>
+            <p class="text-sm font-extrabold" id="vb-sel-name">Photo selected</p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button type="button" class="vb-mini" data-act="replace">Replace</button>
+              <button type="button" class="vb-mini" data-act="earlier" aria-label="Move earlier">◀ Earlier</button>
+              <button type="button" class="vb-mini" data-act="later" aria-label="Move later">Later ▶</button>
+              <button type="button" class="vb-mini" data-act="reset">Reset crop</button>
+              <button type="button" class="vb-mini" data-act="remove">Remove</button>
+              <button type="button" class="vb-mini !bg-ink !text-white" data-act="done">Done</button>
+            </div>
+            <label class="mt-3 flex items-center gap-3 text-sm font-bold" id="vb-zoom-wrap">
+              Zoom
+              <input id="vb-zoom" type="range" min="1" max="3" step="0.05" value="1" class="flex-1 accent-[#ff6fb1]" />
+            </label>
+            <p class="mt-1 text-xs text-mute">Drag the photo to move it inside its frame. Arrow keys work too when the preview is focused.</p>
+          </div>
+
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <button type="button" id="vb-undo" class="btn text-sm" disabled>↶ Undo</button>
+            <button type="button" id="vb-remix" class="btn btn-gold text-sm">✦ Remix</button>
+            <label id="vb-guides-wrap" class="ml-auto inline-flex items-center gap-2 text-sm font-bold">
+              <input type="checkbox" id="vb-guides" checked class="h-5 w-5 accent-[#ff6fb1]" /> Clock guide
+            </label>
+          </div>
+          <p class="mt-2 text-xs text-mute">Tap a photo to replace, zoom or move it. With a mouse, drag one photo onto another to swap them. The clock guide is never in your download.</p>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="min-w-0 space-y-6">
+        <section class="panel" aria-labelledby="vb-photos-title">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="vb-photos-title" class="text-3xl">1. Photos</h2>
+            <span id="vb-count" class="text-sm font-bold text-mute"></span>
+          </div>
+          <p class="mt-1 text-sm text-mute">Add 1 to 12. Pick several at once from your camera roll, drag them in, or paste. JPG, PNG, WebP and iPhone HEIC photos all work. Big photos are shrunk on your device.</p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <label class="btn btn-dark cursor-pointer">
+              <input id="vb-file" type="file" accept="image/*,.heic,.heif" multiple class="sr-only" />
+              + Add photos
+            </label>
+            <button type="button" id="vb-lib-open" class="btn">Free photo library</button>
+            <button type="button" id="vb-start-sample" class="btn" hidden>Start from the sample</button>
+          </div>
+          <form id="vb-tile-form" class="mt-4 flex flex-wrap items-end gap-2">
+            <label class="grid flex-1 gap-1 text-sm font-bold" style="min-width: 12rem">
+              Or add a word tile
+              <input id="vb-tile-text" class="field" maxlength="30" placeholder="e.g. Abundance" list="vb-word-ideas" />
+              <datalist id="vb-word-ideas">{WORD_IDEAS.map((w) => <option value={w} />)}</datalist>
+            </label>
+            <button type="submit" class="btn">Add word</button>
+          </form>
+          <div id="vb-goals" class="mt-5" hidden>
+            <p class="kicker">Your bingo goals</p>
+            <p class="mt-1 text-xs text-mute">Give a goal a photo, or add it as a word tile.</p>
+            <ul id="vb-goal-list" class="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2"></ul>
+          </div>
+          <p id="vb-msg" class="mt-3 min-h-[1.25rem] text-sm font-bold" role="status" aria-live="polite"></p>
+          <ol id="vb-items" class="mt-2 space-y-2"></ol>
+        </section>
+
+        <section class="panel" aria-labelledby="vb-style-title">
+          <h2 id="vb-style-title" class="text-3xl">2. Style</h2>
+          <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Board style">
+            {STYLE_KEYS.map((k) => (
+              <button type="button" class="vb-opt" data-style={k} aria-pressed="false">
+                <b>{STYLES[k].label}</b><span>{STYLES[k].hint}</span>
+              </button>
+            ))}
+          </div>
+          <p class="kicker mt-5">Background</p>
+          <div class="mt-2 flex flex-wrap gap-2" role="group" aria-label="Background">
+            {BG_KEYS.map((k) => (
+              <button type="button" class="story-theme" data-bg={k} aria-pressed="false"><span style={`background:${BGS[k].swatch}`}></span>{BGS[k].label}</button>
+            ))}
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="vb-words-title">
+          <h2 id="vb-words-title" class="text-3xl">3. Words</h2>
+          <div class="mt-4 grid gap-3 sm:grid-cols-2">
+            <label class="grid gap-1 text-sm font-bold">Title <input id="vb-title" class="field" maxlength="40" /></label>
+            <label class="grid gap-1 text-sm font-bold">Word of the year <input id="vb-word" class="field" maxlength="24" placeholder="e.g. Bloom" /></label>
+            <label class="grid gap-1 text-sm font-bold sm:col-span-2">Mantra or affirmation <input id="vb-mantra" class="field" maxlength="90" placeholder="e.g. I am ready for everything 2027 brings." /></label>
+          </div>
+          <p id="vb-sign-hint" class="mt-2 text-xs text-mute" hidden></p>
+          <label class="mt-3 inline-flex items-center gap-2 text-sm font-bold"><input type="checkbox" id="vb-captions" class="h-5 w-5 accent-[#ff6fb1]" /> Show photo captions</label>
+        </section>
+
+        <section class="panel" aria-labelledby="vb-cosmic-title">
+          <h2 id="vb-cosmic-title" class="text-3xl">4. Cosmic touches</h2>
+          <div class="mt-4 flex flex-wrap items-end gap-3">
+            <label class="grid gap-1 text-sm font-bold">Sign symbol
+              <select id="vb-sign" class="field">
+                <option value="">None</option>
+                {SIGNS.map((s) => <option value={s.glyph}>{s.glyph + "\uFE0E"} {s.name}</option>)}
+              </select>
+            </label>
+            <label class="grid gap-1 text-sm font-bold">Moon
+              <select id="vb-moon" class="field">{Object.entries(MOONS).map(([k, v]) => <option value={k}>{v}</option>)}</select>
+            </label>
+            <label class="inline-flex min-h-[2.75rem] items-center gap-2 text-sm font-bold"><input type="checkbox" id="vb-sparkles" class="h-5 w-5 accent-[#ff6fb1]" /> Sparkle stickers</label>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="vb-save-title">
+          <h2 id="vb-save-title" class="text-3xl">5. Size and save</h2>
+          <p class="mt-1 text-sm text-mute">One tap each: the board rearranges itself to fit.</p>
+          <div class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Size">
+            {SIZE_KEYS.map((k) => (
+              <button type="button" class="vb-opt" data-size={k} aria-pressed="false"><b>{SIZES[k].label}</b><span>{SIZES[k].hint}</span></button>
+            ))}
+          </div>
+          <div class="mt-4 flex gap-2" role="group" aria-label="File type">
+            <button type="button" class="story-theme" data-format="png" aria-pressed="true">PNG</button>
+            <button type="button" class="story-theme" data-format="jpg" aria-pressed="false">JPG (smaller)</button>
+          </div>
+          <div class="mt-5 flex flex-wrap gap-2">
+            <button type="button" id="vb-dl" class="btn btn-dark">Download</button>
+            <button type="button" id="vb-share" class="btn btn-gold">Share</button>
+            <a id="vb-wa" class="btn" target="_blank" rel="noopener" href="#">WhatsApp</a>
+            <button type="button" id="vb-copy" class="btn">Copy link</button>
+          </div>
+          <p id="vb-save-msg" class="mt-3 min-h-[1.25rem] text-sm font-bold" role="status" aria-live="polite"></p>
+          <p class="text-xs text-mute">iPhone: tap Share, then Save Image to put it in Photos. To set it as your wallpaper, open it in Photos, tap Share, then Use as Wallpaper. The site link is shared, not your photos.</p>
+        </section>
+
+        <section class="rounded-3xl border-[2.5px] border-dashed border-ink/40 p-5 text-sm">
+          <button type="button" id="vb-wipe" class="btn">Delete my board and photos</button>
+          <p class="mt-2 text-xs text-mute">Removes the board and every photo saved for it on this device. This can't be undone.</p>
+          <details class="mt-4">
+            <summary class="cursor-pointer font-bold underline">Free photo library credits</summary>
+            <p class="mt-2 text-xs text-mute">All library photos are CC0 (public domain) from StockSnap and Wikimedia Commons, free to use without attribution. Thank you to the photographers:</p>
+            <ul class="mt-2 grid gap-1 text-xs sm:grid-cols-2">
+              {LIBRARY.map((p) => <li><a class="underline" href={p.page} target="_blank" rel="noopener">{p.alt}</a> by {p.credit}</li>)}
+            </ul>
+          </details>
+        </section>
+      </div>
+    </div>
+
+    <p class="text-center"><a href="/2027" class="text-sm font-extrabold text-star underline">← Back to 2027 predictions</a></p>
+  </div>
+
+  <dialog id="vb-lib" class="vb-lib" aria-labelledby="vb-lib-title">
+    <div class="flex items-center justify-between gap-3">
+      <h2 id="vb-lib-title" class="font-display text-2xl font-bold">Free photo library</h2>
+      <button type="button" class="btn text-sm" data-close>Close</button>
+    </div>
+    <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="Theme">
+      <button type="button" class="story-theme" data-theme-filter="" aria-pressed="true">All</button>
+      {LIB_THEMES.map((t) => <button type="button" class="story-theme" data-theme-filter={t} aria-pressed="false">{t}</button>)}
+    </div>
+    <ul class="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4">
+      {LIBRARY.map((p) => (
+        <li data-theme={p.theme}>
+          <button type="button" class="vb-libpick" data-src={p.src} aria-pressed="false">
+            <img src={p.src} alt={p.alt} width={p.w} height={p.h} loading="lazy" decoding="async" />
+            <span>{p.theme}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+    <div class="sticky bottom-0 mt-4 flex flex-wrap items-center gap-2 bg-[#fdf1f7] pt-3">
+      <button type="button" id="vb-lib-add" class="btn btn-dark" disabled>Add selected</button>
+      <span class="text-xs text-mute">CC0 photos, free to use.</span>
+    </div>
+  </dialog>
+  <input id="vb-replace" type="file" accept="image/*,.heic,.heif" class="sr-only" tabindex="-1" aria-hidden="true" />
+</Layout>
+
+<style>
+  .vb-stage { position: relative; display: grid; place-items: center; min-height: 12rem; border-radius: 1rem; background: repeating-conic-gradient(#f4eef8 0% 25%, #fff 0% 50%) 0 0 / 22px 22px; padding: 0.5rem; }
+  .vb-stage canvas { display: block; max-width: 100%; max-height: 62vh; border: 2.5px solid #111; border-radius: 0.6rem; box-shadow: 5px 5px 0 #111; touch-action: pan-y; cursor: pointer; }
+  .vb-stage canvas.is-editing { touch-action: none; cursor: grab; }
+  .vb-stage canvas:focus-visible { outline: 3px solid #ff6fb1; outline-offset: 3px; }
+  .vb-drop { position: absolute; inset: 0; display: grid; place-items: center; border: 3px dashed #ff6fb1; border-radius: 1rem; background: rgba(255, 211, 232, 0.85); font-weight: 800; }
+  .vb-sample { position: absolute; top: 1rem; left: 50%; transform: translateX(-50%); border: 2px solid #111; border-radius: 999px; background: #ffe27a; padding: 0.2rem 0.8rem; font-size: 0.75rem; font-weight: 800; white-space: nowrap; }
+  .vb-opt { display: grid; gap: 0.1rem; padding: 0.6rem 0.8rem; border: 2.5px solid #111; border-radius: 1rem; background: #fff; text-align: left; cursor: pointer; }
+  .vb-opt b { font-size: 0.95rem; }
+  .vb-opt span { font-size: 0.75rem; color: #5a5570; }
+  .vb-opt[aria-pressed="true"] { background: #111; color: #fff; box-shadow: 3px 3px 0 #ff6fb1; }
+  .vb-opt[aria-pressed="true"] span { color: #e2d8ff; }
+  .vb-opt:focus-visible, .vb-mini:focus-visible, .vb-libpick:focus-visible { outline: 3px solid #ff6fb1; outline-offset: 2px; }
+  .vb-mini { min-height: 2.5rem; padding: 0 0.8rem; border: 2px solid #111; border-radius: 999px; background: #fff; font-size: 0.82rem; font-weight: 800; cursor: pointer; }
+  .vb-lib { margin: auto; width: min(94vw, 720px); max-height: 90vh; padding: 1.25rem; border: 3px solid #111; border-radius: 1.5rem; background: #fdf1f7; box-shadow: 6px 6px 0 #111; }
+  .vb-lib::backdrop { background: rgba(17, 17, 17, 0.6); }
+  .vb-libpick { position: relative; display: block; width: 100%; aspect-ratio: 1; overflow: hidden; border: 2.5px solid #111; border-radius: 0.8rem; cursor: pointer; }
+  .vb-libpick img { width: 100%; height: 100%; object-fit: cover; }
+  .vb-libpick span { position: absolute; left: 0.3rem; bottom: 0.3rem; border-radius: 999px; background: #fff; padding: 0 0.4rem; font-size: 0.65rem; font-weight: 800; }
+  .vb-libpick[aria-pressed="true"] { outline: 4px solid #ff6fb1; outline-offset: -4px; }
+  .vb-libpick[aria-pressed="true"]::after { content: "✓"; position: absolute; top: 0.3rem; right: 0.3rem; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border: 2px solid #111; border-radius: 999px; background: #ff6fb1; font-weight: 800; }
+  :global(.vb-item) { display: grid; grid-template-columns: 3.5rem 1fr; gap: 0.6rem; align-items: center; padding: 0.5rem; border: 2.5px solid #111; border-radius: 1rem; background: #fff; }
+  :global(.vb-item.is-sel) { background: #ffd3e8; }
+  :global(.vb-thumb) { width: 3.5rem; height: 3.5rem; overflow: hidden; border: 2px solid #111; border-radius: 0.6rem; padding: 0; cursor: pointer; display: grid; place-items: center; font-size: 0.6rem; font-weight: 800; text-align: center; }
+  :global(.vb-thumb img) { width: 100%; height: 100%; object-fit: cover; }
+  :global(.vb-item .field) { min-height: 2.4rem; width: 100%; font-size: 0.85rem; }
+  :global(.vb-item-btns) { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.35rem; }
+  :global(.vb-item-btns button) { min-height: 2.2rem; min-width: 2.2rem; padding: 0 0.6rem; border: 2px solid #111; border-radius: 999px; background: #fff; font-size: 0.75rem; font-weight: 800; cursor: pointer; }
+  :global(.vb-item-btns button:disabled) { opacity: 0.35; cursor: default; }
+  :global(.vb-goal) { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.4rem 0.4rem 0.4rem 0.8rem; border: 2px solid #111; border-radius: 999px; background: #fff; font-size: 0.85rem; font-weight: 700; }
+  :global(.vb-goal div) { display: flex; gap: 0.25rem; }
+  :global(.vb-goal button) { min-height: 2.1rem; padding: 0 0.6rem; border: 2px solid #111; border-radius: 999px; background: #fdf1f7; font-size: 0.72rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
+</style>
+
+<script>
+  import { drawBoard, exportBoard, hitSlot, panScale, cleanBoard, blankBoard, newCrop, MAX_ITEMS, type Board, type Item, type Pic, type Layout } from "../../lib/vision/board";
+  import { putPhoto, getPhoto, deletePhoto, photoIds, saveBoard, loadBoard, wipe, available } from "../../lib/vision/store";
+  import { importPhoto, loadBitmap, ImportError } from "../../lib/vision/images";
+  import { SIZES, LIBRARY, TILE_PALETTES, type SizeKey, type StyleKey, type BgKey, type MoonKey } from "../../data/vision";
+  import { SIGN_YEAR, LUCKY } from "../../data/year2027";
+  import { getProfile, profileSign, store, esc, moonPhase } from "../../lib/cosmic";
+  import { copyText, whatsappHref } from "../../lib/story-ui";
+  import { preview } from "../../lib/share";
+  import { track } from "../../lib/track";
+
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  const canvas = $<HTMLCanvasElement>("vb-canvas");
+  const ctx = canvas.getContext("2d")!;
+  const msg = $("vb-msg"), saveMsg = $("vb-save-msg");
+  const say = (el: HTMLElement, t: string, ms = 4500) => { el.textContent = t; if (t) setTimeout(() => { if (el.textContent === t) el.textContent = ""; }, ms); };
+  const uid = () => `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+  const PAGE_URL = `${location.origin}/2027/vision-board`;
+
+  let board: Board = blankBoard();
+  const pics = new Map<string, Pic>();
+  const thumbs = new Map<string, string>();
+  const history: string[] = [];
+  let selected: number | null = null;
+  let L: Layout | null = null;
+  let scale = 1;
+  let ready = false;
+
+  // ---------- Sample board for the empty state ----------
+  const SAMPLE: Item[] = [
+    ...[0, 13, 5, 7, 9, 3].map((n, i) => ({ id: `s${i}`, kind: "photo" as const, src: LIBRARY[n].src, lib: true, w: LIBRARY[n].w, h: LIBRARY[n].h, caption: ["Travel more", "Glow up", "Love", "Cosy home", "Dream job", "Save money"][i], crop: newCrop() })),
+    { id: "s6", kind: "tile", w: 1, h: 1, caption: "", text: "Abundance", palette: 1, crop: newCrop() },
+  ];
+  const sampleMode = () => !board.items.length;
+  const shownItems = () => (sampleMode() ? SAMPLE : board.items);
+
+  const loadLib = (src: string) =>
+    new Promise<void>((resolve) => {
+      if (pics.has(src)) return resolve();
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => { pics.set(src, img); resolve(); };
+      img.onerror = () => resolve();
+      img.src = src;
+    });
+
+  // ---------- Saving and history ----------
+  let saveTimer = 0;
+  const persist = () => { clearTimeout(saveTimer); saveTimer = window.setTimeout(() => saveBoard(board).catch(() => say(msg, "Your browser would not save the board. It still works until you close the page.")), 300); };
+  const snapshot = () => JSON.stringify(board);
+  const pushHistory = (snap = snapshot()) => { history.push(snap); if (history.length > 40) history.shift(); ($("vb-undo") as HTMLButtonElement).disabled = false; };
+  const change = (fn: () => void, hist = true) => { if (hist) pushHistory(); fn(); persist(); paintAll(); };
+
+  // ---------- Drawing the preview ----------
+  const render = (drag: { from: number; to: number } | null = null) => {
+    const S = SIZES[board.size];
+    const stage = $("vb-stage");
+    const maxW = stage.clientWidth - 16, maxH = Math.min(window.innerHeight * 0.62, 760);
+    const k = Math.min(maxW / S.w, maxH / S.h);
+    const cssW = Math.round(S.w * k), cssH = Math.round(S.h * k);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (canvas.width !== Math.round(cssW * dpr)) { canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr); }
+    canvas.style.width = `${cssW}px`; canvas.style.height = `${cssH}px`;
+    scale = canvas.width / S.w;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    if (board.moon === "today") board.moonAge = moonPhase().age;
+    L = drawBoard(ctx, board, pics, { guides: ($("vb-guides") as HTMLInputElement).checked, selected: selected ?? undefined, items: shownItems(), drag });
+    $("vb-sample").hidden = !sampleMode();
+    canvas.setAttribute("aria-label", sampleMode()
+      ? "Sample vision board. Add your own photos to start yours."
+      : `Your vision board: ${board.style} style, ${board.items.length} ${board.items.length === 1 ? "picture" : "pictures"}, ${SIZES[board.size].label} size. ${board.title}`);
+    prepareExport();
+  };
+
+  // ---------- The list of photos and tiles ----------
+  const thumbFor = (it: Item) => {
+    if (it.kind === "tile") {
+      const [a, b, ink] = TILE_PALETTES[(it.palette || 0) % TILE_PALETTES.length];
+      return `<span style="width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(135deg,${a},${b});color:${ink}">${esc((it.text || "").slice(0, 10))}</span>`;
+    }
+    const u = it.lib ? it.src : thumbs.get(it.src || "");
+    return u ? `<img src="${u}" alt="" />` : "";
+  };
+  const renderList = () => {
+    const n = board.items.length;
+    $("vb-count").textContent = `${n} of ${MAX_ITEMS}`;
+    $("vb-start-sample").hidden = n > 0;
+    $("vb-items").innerHTML = board.items.map((it, i) => `
+      <li class="vb-item ${selected === i ? "is-sel" : ""}" data-i="${i}">
+        <button type="button" class="vb-thumb" data-act="select" aria-label="Select ${it.kind === "tile" ? `word tile ${esc(it.text || "")}` : `photo ${i + 1}`}" aria-pressed="${selected === i}">${thumbFor(it)}</button>
+        <div class="min-w-0">
+          ${it.kind === "tile"
+            ? `<input class="field" data-field="text" maxlength="30" value="${esc(it.text || "")}" aria-label="Word on tile ${i + 1}" />`
+            : `<input class="field" data-field="caption" maxlength="40" value="${esc(it.caption)}" placeholder="Caption (optional)" aria-label="Caption for photo ${i + 1}" />`}
+          <div class="vb-item-btns">
+            <button type="button" data-act="up" ${i === 0 ? "disabled" : ""} aria-label="Move earlier">◀</button>
+            <button type="button" data-act="down" ${i === n - 1 ? "disabled" : ""} aria-label="Move later">▶</button>
+            ${it.kind === "photo" ? `<button type="button" data-act="replace">Replace</button>` : `<button type="button" data-act="colour">Colour</button>`}
+            <button type="button" data-act="remove">Remove</button>
+          </div>
+        </div>
+      </li>`).join("");
+  };
+
+  const renderSel = () => {
+    const it = selected !== null ? board.items[selected] : null;
+    $("vb-sel").hidden = !it;
+    canvas.classList.toggle("is-editing", !!it && it.kind === "photo");
+    if (!it) return;
+    $("vb-sel-name").textContent = it.kind === "tile" ? `Word tile: ${it.text}` : `Photo ${selected! + 1}${it.caption ? `: ${it.caption}` : ""}`;
+    $("vb-zoom-wrap").hidden = it.kind !== "photo";
+    ($("vb-sel").querySelector('[data-act="replace"]') as HTMLElement).hidden = it.kind !== "photo";
+    ($("vb-sel").querySelector('[data-act="reset"]') as HTMLElement).hidden = it.kind !== "photo";
+    ($("vb-zoom") as HTMLInputElement).value = String(it.crop.zoom);
+  };
+
+  const renderControls = () => {
+    document.querySelectorAll<HTMLElement>("[data-style]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.style === board.style)));
+    document.querySelectorAll<HTMLElement>("[data-bg]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.bg === board.bg)));
+    document.querySelectorAll<HTMLElement>("[data-size]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.size === board.size)));
+    document.querySelectorAll<HTMLElement>("[data-format]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.format === board.format)));
+    const setVal = (id: string, v: string) => { const el = $<HTMLInputElement>(id); if (document.activeElement !== el) el.value = v; };
+    setVal("vb-title", board.title); setVal("vb-word", board.word); setVal("vb-mantra", board.mantra);
+    $<HTMLSelectElement>("vb-sign").value = board.glyph;
+    $<HTMLSelectElement>("vb-moon").value = board.moon;
+    $<HTMLInputElement>("vb-sparkles").checked = board.sparkles;
+    $<HTMLInputElement>("vb-captions").checked = board.captions;
+    $("vb-guides-wrap").hidden = !SIZES[board.size].guides;
+    $<HTMLAnchorElement>("vb-wa").href = whatsappHref("I made my 2027 vision board on Cosmic Corner. Make yours, the photos stay on your phone:", PAGE_URL);
+  };
+
+  const paintAll = () => { if (selected !== null && selected >= board.items.length) selected = null; renderList(); renderSel(); renderControls(); render(); };
+
+  // ---------- Adding photos ----------
+  let pendingCaption = "";
+  const addFiles = async (files: File[]) => {
+    const images = files.filter((f) => f.type.startsWith("image/") || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
+    if (!images.length) return say(msg, "Those files aren't photos. Try JPG, PNG, WebP or HEIC.");
+    const room = MAX_ITEMS - board.items.length;
+    if (room <= 0) return say(msg, "Your board is full (12). Remove one to add another.");
+    const take = images.slice(0, room);
+    const before = snapshot();
+    const errors: string[] = [];
+    let added = 0;
+    for (const [n, f] of take.entries()) {
+      msg.textContent = `Adding ${n + 1} of ${take.length}…`;
+      try {
+        const im = await importPhoto(f);
+        const id = uid();
+        await putPhoto(id, im.blob).catch(() => { throw new ImportError("This device is out of space for more photos."); });
+        pics.set(id, await loadBitmap(im.blob));
+        thumbs.set(id, URL.createObjectURL(im.blob));
+        board.items.push({ id: uid(), kind: "photo", src: id, w: im.w, h: im.h, caption: pendingCaption, crop: newCrop() });
+        added++;
+      } catch (e) { errors.push(e instanceof ImportError ? e.message : `Could not add ${f.name}.`); }
+    }
+    pendingCaption = "";
+    if (added) { pushHistory(before); persist(); paintAll(); track("vision_board", { action: "add_photos", count: added }); }
+    const extra = images.length > room ? ` Only ${room} more fit, so ${images.length - room} were left out.` : "";
+    say(msg, errors.length ? `${added ? `Added ${added}. ` : ""}${errors[0]}${extra}` : `Added ${added} ${added === 1 ? "photo" : "photos"} ✓${extra}`, 7000);
+  };
+
+  $<HTMLInputElement>("vb-file").addEventListener("change", (e) => {
+    const input = e.target as HTMLInputElement;
+    addFiles([...(input.files || [])]);
+    input.value = "";
+  });
+
+  // Drag and drop anywhere on the page, and paste.
+  let dragDepth = 0;
+  window.addEventListener("dragenter", (e) => { if (e.dataTransfer?.types.includes("Files")) { dragDepth++; $("vb-drop").hidden = false; } });
+  window.addEventListener("dragleave", () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) $("vb-drop").hidden = true; });
+  window.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) e.preventDefault(); });
+  window.addEventListener("drop", (e) => {
+    if (!e.dataTransfer?.files.length) return;
+    e.preventDefault(); dragDepth = 0; $("vb-drop").hidden = true;
+    addFiles([...e.dataTransfer.files]);
+  });
+  window.addEventListener("paste", (e) => {
+    const files = [...(e.clipboardData?.files || [])];
+    if (files.length && !(e.target instanceof HTMLInputElement)) { e.preventDefault(); addFiles(files); }
+  });
+
+  // Replace one photo
+  let replaceIndex: number | null = null;
+  const askReplace = (i: number) => { replaceIndex = i; $<HTMLInputElement>("vb-replace").click(); };
+  $<HTMLInputElement>("vb-replace").addEventListener("change", async (e) => {
+    const input = e.target as HTMLInputElement, f = input.files?.[0];
+    input.value = "";
+    if (!f || replaceIndex === null) return;
+    try {
+      const im = await importPhoto(f);
+      const id = uid();
+      await putPhoto(id, im.blob);
+      pics.set(id, await loadBitmap(im.blob));
+      thumbs.set(id, URL.createObjectURL(im.blob));
+      const i = replaceIndex;
+      change(() => { Object.assign(board.items[i], { kind: "photo", src: id, lib: false, w: im.w, h: im.h, crop: newCrop() }); });
+      say(msg, "Photo replaced ✓");
+    } catch (err) { say(msg, err instanceof ImportError ? err.message : "Could not use that photo."); }
+  });
+
+  // Word tiles
+  $("vb-tile-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = $<HTMLInputElement>("vb-tile-text");
+    const text = input.value.trim().slice(0, 30);
+    if (!text) return;
+    if (board.items.length >= MAX_ITEMS) return say(msg, "Your board is full (12). Remove one to add another.");
+    change(() => board.items.push({ id: uid(), kind: "tile", w: 1, h: 1, caption: "", text, palette: board.items.length % TILE_PALETTES.length, crop: newCrop() }));
+    input.value = "";
+  });
+
+  $("vb-start-sample").addEventListener("click", async () => {
+    await Promise.all(SAMPLE.filter((s) => s.src).map((s) => loadLib(s.src!)));
+    change(() => { board.items = SAMPLE.map((s) => ({ ...s, id: uid(), crop: newCrop() })); });
+    say(msg, "Sample added. Replace any photo with your own, or keep them.");
+  });
+
+  // ---------- Photo library ----------
+  const lib = $<HTMLDialogElement>("vb-lib");
+  const libSelected = new Set<string>();
+  const libButton = () => {
+    const room = MAX_ITEMS - board.items.length;
+    const btn = $<HTMLButtonElement>("vb-lib-add");
+    btn.disabled = !libSelected.size;
+    btn.textContent = libSelected.size ? `Add ${libSelected.size} ${libSelected.size === 1 ? "photo" : "photos"}` : room > 0 ? "Add selected" : "Board is full";
+  };
+  $("vb-lib-open").addEventListener("click", () => { libSelected.clear(); lib.querySelectorAll(".vb-libpick").forEach((b) => b.setAttribute("aria-pressed", "false")); libButton(); lib.showModal(); });
+  lib.querySelector("[data-close]")!.addEventListener("click", () => lib.close());
+  lib.addEventListener("click", (e) => { if (e.target === lib) lib.close(); });
+  lib.querySelectorAll<HTMLButtonElement>(".vb-libpick").forEach((b) =>
+    b.addEventListener("click", () => {
+      const src = b.dataset.src!;
+      if (libSelected.has(src)) libSelected.delete(src);
+      else if (libSelected.size < MAX_ITEMS - board.items.length) libSelected.add(src);
+      else return say(msg, "That's all that fits on the board.");
+      b.setAttribute("aria-pressed", String(libSelected.has(src)));
+      libButton();
+    }),
+  );
+  lib.querySelectorAll<HTMLButtonElement>("[data-theme-filter]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const t = b.dataset.themeFilter;
+      lib.querySelectorAll<HTMLButtonElement>("[data-theme-filter]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      lib.querySelectorAll<HTMLElement>("li[data-theme]").forEach((li) => (li.hidden = !!t && li.dataset.theme !== t));
+    }),
+  );
+  $("vb-lib-add").addEventListener("click", async () => {
+    const picks = LIBRARY.filter((p) => libSelected.has(p.src));
+    await Promise.all(picks.map((p) => loadLib(p.src)));
+    change(() => { for (const p of picks) if (board.items.length < MAX_ITEMS) board.items.push({ id: uid(), kind: "photo", src: p.src, lib: true, w: p.w, h: p.h, caption: pendingCaption || "", crop: newCrop() }); });
+    pendingCaption = "";
+    lib.close();
+    track("vision_board", { action: "library", count: picks.length });
+  });
+
+  // ---------- List actions ----------
+  const move = (i: number, j: number) => {
+    if (j < 0 || j >= board.items.length) return;
+    change(() => { const [it] = board.items.splice(i, 1); board.items.splice(j, 0, it); if (selected === i) selected = j; });
+  };
+  const remove = (i: number) => change(() => { board.items.splice(i, 1); selected = null; });
+  $("vb-items").addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-act]");
+    if (!b) return;
+    const i = Number(b.closest<HTMLElement>("[data-i]")!.dataset.i);
+    const act = b.dataset.act;
+    if (act === "select") { selected = selected === i ? null : i; paintAll(); if (selected !== null) canvas.focus({ preventScroll: true }); }
+    else if (act === "up") move(i, i - 1);
+    else if (act === "down") move(i, i + 1);
+    else if (act === "replace") askReplace(i);
+    else if (act === "remove") remove(i);
+    else if (act === "colour") change(() => { board.items[i].palette = ((board.items[i].palette || 0) + 1) % TILE_PALETTES.length; });
+  });
+  // Typing a caption: one undo step per field, not per letter.
+  $("vb-items").addEventListener("focusin", (e) => { if ((e.target as HTMLElement).matches("input[data-field]")) pushHistory(); });
+  $("vb-items").addEventListener("input", (e) => {
+    const input = e.target as HTMLInputElement;
+    const li = input.closest<HTMLElement>("[data-i]");
+    if (!li || !input.dataset.field) return;
+    const it = board.items[Number(li.dataset.i)];
+    if (input.dataset.field === "caption") it.caption = input.value.slice(0, 40); else it.text = input.value.slice(0, 30);
+    persist(); render(); renderSel();
+  });
+
+  // Selected-photo toolbar
+  $("vb-sel").addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-act]");
+    if (!b || selected === null) return;
+    const i = selected, act = b.dataset.act;
+    if (act === "replace") askReplace(i);
+    else if (act === "remove") remove(i);
+    else if (act === "earlier") move(i, i - 1);
+    else if (act === "later") move(i, i + 1);
+    else if (act === "reset") change(() => (board.items[i].crop = newCrop()));
+    else if (act === "done") { selected = null; paintAll(); }
+  });
+  $<HTMLInputElement>("vb-zoom").addEventListener("pointerdown", () => pushHistory());
+  $<HTMLInputElement>("vb-zoom").addEventListener("keydown", () => pushHistory());
+  $<HTMLInputElement>("vb-zoom").addEventListener("input", (e) => {
+    if (selected === null) return;
+    board.items[selected].crop.zoom = Number((e.target as HTMLInputElement).value);
+    persist(); render();
+  });
+
+  // ---------- Tapping and dragging on the preview ----------
+  const toBoard = (e: PointerEvent | MouseEvent) => {
+    const r = canvas.getBoundingClientRect();
+    const k = SIZES[board.size].w / r.width;
+    return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k, k };
+  };
+  const pointers = new Map<number, { x: number; y: number }>();
+  let down: { i: number | null; x: number; y: number; moved: boolean; mode: "pan" | "reorder" | "none"; snap: string; crop: { x: number; y: number }; zoom: number; pinch: number } | null = null;
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (sampleMode()) { $<HTMLInputElement>("vb-file").click(); return; }
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const p = toBoard(e);
+    const hit = L ? hitSlot(L, p.x, p.y) : null;
+    if (pointers.size === 2 && down && selected !== null) {
+      const [a, b] = [...pointers.values()];
+      down.pinch = Math.hypot(a.x - b.x, a.y - b.y); down.zoom = board.items[selected].crop.zoom; down.mode = "pan";
+      return;
+    }
+    const i = hit ? hit.i : null;
+    const it = i !== null ? board.items[i] : null;
+    const mode = i !== null && i === selected && it?.kind === "photo" ? "pan" : e.pointerType === "mouse" && i !== null ? "reorder" : "none";
+    down = { i, x: p.x, y: p.y, moved: false, mode, snap: snapshot(), crop: it ? { ...it.crop } : { x: 0, y: 0 }, zoom: it?.crop.zoom || 1, pinch: 0 };
+    if (mode !== "none") canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!down) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2 && down.pinch && selected !== null) {
+      const [a, b] = [...pointers.values()];
+      const z = Math.max(1, Math.min(3, (down.zoom * Math.hypot(a.x - b.x, a.y - b.y)) / down.pinch));
+      board.items[selected].crop.zoom = z; down.moved = true;
+      ($("vb-zoom") as HTMLInputElement).value = String(z);
+      render(); return;
+    }
+    const p = toBoard(e);
+    const dx = p.x - down.x, dy = p.y - down.y;
+    if (!down.moved && Math.hypot(dx, dy) / p.k < 6) return;
+    down.moved = true;
+    if (down.mode === "pan" && down.i !== null && L) {
+      const it = board.items[down.i];
+      const slot = L.slots.find((s) => s.i === down!.i)!;
+      const { kx, ky } = panScale(it, slot.photo, it.crop);
+      it.crop.x = Math.max(-1, Math.min(1, down.crop.x + dx * kx));
+      it.crop.y = Math.max(-1, Math.min(1, down.crop.y + dy * ky));
+      render();
+    } else if (down.mode === "reorder" && L) {
+      const hit = hitSlot(L, p.x, p.y);
+      render({ from: down.i!, to: hit && hit.i !== down.i ? hit.i : -1 });
+    }
+  });
+  const endPointer = (e: PointerEvent) => {
+    pointers.delete(e.pointerId);
+    if (!down || pointers.size) return;
+    const d = down; down = null;
+    if (!d.moved) {
+      selected = d.i === null || selected === d.i ? null : d.i;
+      paintAll();
+      return;
+    }
+    if (d.mode === "pan") { pushHistory(d.snap); persist(); renderSel(); render(); }
+    else if (d.mode === "reorder" && L) {
+      const p = toBoard(e), hit = hitSlot(L, p.x, p.y);
+      if (hit && d.i !== null && hit.i !== d.i) {
+        const a = d.i, b = hit.i;
+        change(() => { [board.items[a], board.items[b]] = [board.items[b], board.items[a]]; selected = null; });
+      } else render();
+    }
+  };
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", (e) => { pointers.delete(e.pointerId); down = null; render(); });
+  canvas.addEventListener("wheel", (e) => {
+    if (selected === null || board.items[selected]?.kind !== "photo") return;
+    e.preventDefault();
+    const it = board.items[selected];
+    it.crop.zoom = Math.max(1, Math.min(3, it.crop.zoom * (e.deltaY < 0 ? 1.06 : 1 / 1.06)));
+    ($("vb-zoom") as HTMLInputElement).value = String(it.crop.zoom);
+    persist(); render();
+  }, { passive: false });
+  canvas.addEventListener("keydown", (e) => {
+    if (selected === null) {
+      if ((e.key === "Enter" || e.key === " ") && board.items.length) { e.preventDefault(); selected = 0; paintAll(); }
+      return;
+    }
+    const it = board.items[selected];
+    const step = e.shiftKey ? 0.2 : 0.05;
+    const keys: Record<string, () => void> = {
+      ArrowLeft: () => (it.crop.x = Math.max(-1, it.crop.x - step)),
+      ArrowRight: () => (it.crop.x = Math.min(1, it.crop.x + step)),
+      ArrowUp: () => (it.crop.y = Math.max(-1, it.crop.y - step)),
+      ArrowDown: () => (it.crop.y = Math.min(1, it.crop.y + step)),
+      "+": () => (it.crop.zoom = Math.min(3, it.crop.zoom + 0.1)),
+      "=": () => (it.crop.zoom = Math.min(3, it.crop.zoom + 0.1)),
+      "-": () => (it.crop.zoom = Math.max(1, it.crop.zoom - 0.1)),
+      Tab: () => {},
+      Escape: () => { selected = null; },
+    };
+    if (e.key === "Tab") return;
+    if (keys[e.key] && it.kind === "photo") { e.preventDefault(); pushHistory(); keys[e.key](); persist(); paintAll(); }
+    else if (e.key === "Escape") { selected = null; paintAll(); }
+  });
+
+  // ---------- Style, words, cosmic touches ----------
+  document.querySelectorAll<HTMLButtonElement>("[data-style]").forEach((b) => b.addEventListener("click", () => change(() => (board.style = b.dataset.style as StyleKey))));
+  document.querySelectorAll<HTMLButtonElement>("[data-bg]").forEach((b) => b.addEventListener("click", () => change(() => (board.bg = b.dataset.bg as BgKey))));
+  document.querySelectorAll<HTMLButtonElement>("[data-size]").forEach((b) => b.addEventListener("click", () => { change(() => (board.size = b.dataset.size as SizeKey)); }));
+  document.querySelectorAll<HTMLButtonElement>("[data-format]").forEach((b) => b.addEventListener("click", () => change(() => (board.format = b.dataset.format as "png" | "jpg"), false)));
+  $("vb-remix").addEventListener("click", () => {
+    change(() => {
+      board.seed = Math.floor(Math.random() * 1e6);
+      // Shuffle the order too, keeping it different from before.
+      if (board.items.length > 1) for (let i = board.items.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [board.items[i], board.items[j]] = [board.items[j], board.items[i]]; }
+      selected = null;
+    });
+    track("vision_board", { action: "remix", style: board.style });
+  });
+  $("vb-undo").addEventListener("click", () => {
+    const last = history.pop();
+    if (!last) return;
+    board = cleanBoard(JSON.parse(last));
+    selected = null;
+    ($("vb-undo") as HTMLButtonElement).disabled = !history.length;
+    persist(); paintAll();
+  });
+  $("vb-guides").addEventListener("change", () => render());
+  for (const [id, key, max] of [["vb-title", "title", 40], ["vb-word", "word", 24], ["vb-mantra", "mantra", 90]] as const) {
+    const el = $<HTMLInputElement>(id);
+    el.addEventListener("focus", () => pushHistory());
+    el.addEventListener("input", () => { board[key] = el.value.slice(0, max); persist(); render(); });
+  }
+  $<HTMLSelectElement>("vb-sign").addEventListener("change", (e) => change(() => (board.glyph = (e.target as HTMLSelectElement).value)));
+  $<HTMLSelectElement>("vb-moon").addEventListener("change", (e) => change(() => (board.moon = (e.target as HTMLSelectElement).value as MoonKey)));
+  $<HTMLInputElement>("vb-sparkles").addEventListener("change", (e) => change(() => (board.sparkles = (e.target as HTMLInputElement).checked)));
+  $<HTMLInputElement>("vb-captions").addEventListener("change", (e) => change(() => (board.captions = (e.target as HTMLInputElement).checked)));
+
+  // ---------- Export ----------
+  // The image for the current size is made shortly after each change, so Share can open the phone's
+  // share sheet straight away on tap (Safari refuses if we make the image first).
+  let prepared: { key: string; file: File } | null = null;
+  let prepTimer = 0, prepBusy: Promise<File | null> | null = null;
+  const exportKey = () => `${snapshot()}|${[...pics.keys()].length}`;
+  const fileName = () => `my-2027-vision-board-${board.size}.${board.format === "jpg" ? "jpg" : "png"}`;
+  const makeFile = async () => {
+    const key = exportKey();
+    if (prepared?.key === key) return prepared.file;
+    const blob = await exportBoard(board, pics, board.size, board.format);
+    const file = new File([blob], fileName(), { type: blob.type });
+    prepared = { key, file };
+    return file;
+  };
+  const prepareExport = () => {
+    clearTimeout(prepTimer);
+    if (sampleMode() || !ready) return;
+    prepTimer = window.setTimeout(() => { prepBusy = makeFile().catch(() => null); }, 700);
+  };
+  const needPhotos = () => { if (!sampleMode()) return false; say(saveMsg, "Add at least one photo or word tile first, or tap Start from the sample."); $("vb-start-sample").hidden = false; return true; };
+  const download = (file: File) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file); a.download = file.name;
+    document.body.append(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  };
+  $("vb-dl").addEventListener("click", async () => {
+    if (needPhotos()) return;
+    saveMsg.textContent = "Making your image…";
+    try {
+      const file = await makeFile();
+      download(file);
+      say(saveMsg, `Saved ${SIZES[board.size].label} (${SIZES[board.size].hint}) ✓`);
+      track("vision_board", { action: "download", size: board.size, style: board.style, format: board.format });
+    } catch { say(saveMsg, "Sorry, the image could not be made on this browser. Try a smaller size."); }
+  });
+  $("vb-share").addEventListener("click", async () => {
+    if (needPhotos()) return;
+    const ready = prepared?.key === exportKey() ? prepared.file : null;
+    const file = ready || (await (prepBusy || makeFile()).catch(() => null)) || (await makeFile().catch(() => null));
+    if (!file) return say(saveMsg, "Sorry, the image could not be made on this browser.");
+    track("vision_board", { action: "share", size: board.size, style: board.style });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); say(saveMsg, "Shared ✓"); }
+      catch (err) { if ((err as DOMException)?.name !== "AbortError") preview(file, file.name); }
+    } else if (matchMedia("(pointer: coarse)").matches) preview(file, file.name);
+    else { download(file); say(saveMsg, "Your browser can't share images, so it was downloaded instead ✓"); }
+  });
+  $("vb-copy").addEventListener("click", async () => { say(saveMsg, (await copyText(PAGE_URL)) ? "Link copied ✓" : "Could not copy the link"); });
+  $("vb-wa").addEventListener("click", () => track("vision_board", { action: "whatsapp" }));
+
+  $("vb-wipe").addEventListener("click", async () => {
+    if (!confirm("Delete your vision board and all its photos from this device?")) return;
+    await wipe();
+    thumbs.forEach((u) => URL.revokeObjectURL(u));
+    thumbs.clear();
+    [...pics.keys()].forEach((k) => { if (!k.startsWith("/")) pics.delete(k); });
+    history.length = 0; ($("vb-undo") as HTMLButtonElement).disabled = true;
+    board = prefill(blankBoard());
+    selected = null; prepared = null;
+    paintAll();
+    say(msg, "Your board and photos were deleted from this device.");
+  });
+
+  // ---------- Starting up ----------
+  // Fill in what we already know from the rest of the site: sign, word of the year, mantra, bingo goals.
+  const prefill = (b: Board) => {
+    const p = getProfile();
+    if (p) {
+      const s = profileSign(p);
+      b.glyph = s.glyph; b.word = SIGN_YEAR[s.slug].word; b.mantra = LUCKY[s.slug].mantra;
+      $("vb-sign-hint").hidden = false;
+      $("vb-sign-hint").textContent = `Filled in from your ${s.name} 2027 forecast. Change anything you like.`;
+    }
+    return b;
+  };
+  const bingoGoals = () => {
+    const raw = store.get<{ goals?: unknown }>("cc-bingo");
+    return Array.isArray(raw?.goals) ? (raw!.goals as unknown[]).filter((g): g is string => typeof g === "string").slice(0, 16) : [];
+  };
+  const renderGoals = () => {
+    const goals = bingoGoals();
+    $("vb-goals").hidden = !goals.length;
+    $("vb-goal-list").innerHTML = goals.map((g) => `<li class="vb-goal"><span class="min-w-0 truncate">${esc(g)}</span><div><button type="button" data-goal-photo="${esc(g)}">+ Photo</button><button type="button" data-goal-word="${esc(g)}">+ Word</button></div></li>`).join("");
+  };
+  $("vb-goal-list").addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
+    if (!b) return;
+    if (board.items.length >= MAX_ITEMS) return say(msg, "Your board is full (12). Remove one to add another.");
+    if (b.dataset.goalPhoto) { pendingCaption = b.dataset.goalPhoto.slice(0, 40); if (!board.captions) board.captions = true; $<HTMLInputElement>("vb-file").click(); }
+    else if (b.dataset.goalWord) change(() => board.items.push({ id: uid(), kind: "tile", w: 1, h: 1, caption: "", text: b.dataset.goalWord!.slice(0, 30), palette: board.items.length % TILE_PALETTES.length, crop: newCrop() }));
+  });
+
+  const start = async () => {
+    await Promise.all(SAMPLE.filter((s) => s.src).map((s) => loadLib(s.src!)));
+    if (!available()) { say(msg, "This browser can't save the board, but you can still make and download one.", 9000); board = prefill(blankBoard()); }
+    else {
+      try {
+        const saved = await loadBoard<unknown>();
+        board = saved ? cleanBoard(saved) : prefill(blankBoard());
+        // Load each saved photo; drop any that went missing.
+        const keep: Item[] = [];
+        for (const it of board.items) {
+          if (it.kind === "tile") { keep.push(it); continue; }
+          if (it.lib && it.src) { await loadLib(it.src); keep.push(it); continue; }
+          const blob = it.src ? await getPhoto(it.src) : undefined;
+          if (!blob) continue;
+          try { pics.set(it.src!, await loadBitmap(blob)); thumbs.set(it.src!, URL.createObjectURL(blob)); keep.push(it); } catch { /* unreadable: skip */ }
+        }
+        board.items = keep;
+        // Tidy away photos no longer on the board.
+        const used = new Set(board.items.map((i) => i.src));
+        for (const k of await photoIds()) if (!used.has(String(k))) deletePhoto(String(k));
+      } catch { board = prefill(blankBoard()); }
+    }
+    ready = true;
+    renderGoals();
+    paintAll();
+  };
+  window.addEventListener("resize", () => render());
+  start();
+</script>

@@ -2,6 +2,7 @@
 import Layout from "@layouts/Layout.astro";
 import PageHeader from "@components/PageHeader.astro";
 import ShareLinks from "@components/ShareLinks.astro";
+import Tabs2027 from "@components/Tabs2027.astro";
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -16,6 +17,7 @@ const jsonLd = {
   <PageHeader eyebrow="2027 vision board" title={`2027 <span class="gold-text italic">bingo</span>`} intro="Pick the goals you want for 2027, share your card, then come back and tick them off as they happen." />
 
   <div class="mx-auto max-w-[1180px] space-y-8 px-5">
+    <Tabs2027 active="bingo" />
     <ShareLinks class="justify-center" path="/2027/bingo" text="Make your 2027 bingo card:" />
 
     <section class="panel" aria-labelledby="b-pick-title">
@@ -68,6 +70,12 @@ const jsonLd = {
       </label>
       <div id="b-story" class="mt-5"></div>
     </section>
+
+    <a href="/2027/vision-board" class="tile tile-hover bg-lilac block p-6">
+      <p class="kicker">Next step</p>
+      <p class="mt-1 font-display text-2xl font-bold">Turn your goals into a vision board →</p>
+      <p class="mt-1 text-sm">Your bingo goals become captions, and you can give each one a photo. Make a phone wallpaper you see every day.</p>
+    </a>
 
     <p class="text-center text-xs text-star">Nothing here is sent anywhere. Your goals and ticks stay in this browser.</p>
   </div>
